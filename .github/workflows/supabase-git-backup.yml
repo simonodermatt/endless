@@ -18,6 +18,7 @@ jobs:
   backup-git-to-supabase:
     name: Create Git Bundle & Upload to Supabase Storage
     runs-on: ubuntu-latest
+    environment: github-pages
 
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://ewnwdmhyiwununfwukko.supabase.co' }}
