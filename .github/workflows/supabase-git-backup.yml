@@ -44,6 +44,7 @@ jobs:
             echo "::error::Das GitHub Secret SUPABASE_SERVICE_ROLE_KEY fehlt! Bitte in GitHub unter Settings -> Secrets and variables -> Actions -> New repository secret anlegen."
             exit 1
           fi
+          echo "SUPABASE_SERVICE_ROLE_KEY Länge: ${#SUPABASE_SERVICE_ROLE_KEY}"
 
       - name: Create Verified Git Bundle & Source Tarball
         id: archive
@@ -58,18 +59,15 @@ jobs:
           TAR_FILE="endless-source-${DATE_STAMP}.tar.gz"
           MANIFEST_FILE="backup-manifest.json"
 
-          # 1. Vollständiges Git-Bundle mit allen Branches, Commits & Tags erstellen
           git bundle create "/tmp/git-backup/${BUNDLE_FILE}" --all
           git bundle verify "/tmp/git-backup/${BUNDLE_FILE}"
 
-          # 2. Aktuellen Projektbaum als .tar.gz archivieren (ohne .git für schnellen Datei-Zugriff)
           tar --exclude='./.git' -czf "/tmp/git-backup/${TAR_FILE}" .
 
           BUNDLE_SIZE=$(stat -c%s "/tmp/git-backup/${BUNDLE_FILE}")
           TAR_SIZE=$(stat -c%s "/tmp/git-backup/${TAR_FILE}")
           BRANCH_LIST=$(git for-each-ref --format='%(refname:short)' refs/heads/ | paste -sd "," -)
 
-          # 3. Backup-Manifest (JSON) schreiben
           cat <<EOF > "/tmp/git-backup/${MANIFEST_FILE}"
           {
             "repository": "${GITHUB_REPOSITORY}",
@@ -94,7 +92,6 @@ jobs:
 
       - name: Ensure Private Supabase Storage Bucket Exists
         run: |
-          # Erstellt den privaten Bucket 'git-backups', falls er noch nicht existiert
           HTTP_STATUS=$(curl -s -o /tmp/bucket_res.json -w "%{http_code}" \
             -X POST "${SUPABASE_URL}/storage/v1/bucket" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
@@ -133,11 +130,9 @@ jobs:
             echo "✓ Erfolgreich gespeichert (HTTP ${STATUS})"
           }
 
-          # 1. Tägliches datiertes Backup hochladen
           upload_to_supabase "/tmp/git-backup/${BUNDLE_FILE}" "daily/${DATE_STAMP}/${BUNDLE_FILE}" "application/octet-stream"
           upload_to_supabase "/tmp/git-backup/${TAR_FILE}" "daily/${DATE_STAMP}/${TAR_FILE}" "application/gzip"
           upload_to_supabase "/tmp/git-backup/${MANIFEST_FILE}" "daily/${DATE_STAMP}/${MANIFEST_FILE}" "application/json"
 
-          # 2. 'latest'-Zeiger aktualisieren (immer der aktuellste Stand unter fester Adresse)
           upload_to_supabase "/tmp/git-backup/${BUNDLE_FILE}" "latest/endless-git-latest.bundle" "application/octet-stream"
           upload_to_supabase "/tmp/git-backup/${MANIFEST_FILE}" "latest/backup-manifest.json" "application/json"
