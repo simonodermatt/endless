@@ -347,36 +347,46 @@
       </div>
     </div>
 
-    <!-- MECHANISCHES FILTER- & BEDIENPANEL (6 HARDWARE-TASTEN) -->
-    <div class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 text-neutral-800">
-      <button data-filter="all" class="filter-btn hw-key active-filter px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+    <!-- MECHANISCHES FILTER- & BEDIENPANEL (DYNAMISCHE HARDWARE-TASTEN) -->
+    <div id="hardware-filter-bar" class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 flex flex-wrap gap-1.5 text-neutral-800">
+      <button data-filter="all" class="filter-btn hw-key active-filter flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">00 // MASTER-ROLLE</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.all">00 // ALLE BELEGE</div>
       </button>
 
-      <button data-filter="drawing" class="filter-btn hw-key px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="drawing" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">01 // UNIKATE & PRINTS</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.drawings">01 // ZEICHNUNG & PRINT</div>
       </button>
 
-      <button data-filter="cyanotype" class="filter-btn hw-key px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="cyanotype" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">02 // SONNENDRUCK</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.cyanotype">02 // CYANOTYPIE</div>
       </button>
 
-      <button data-filter="pinhole" class="filter-btn hw-key px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="pinhole" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">03 // 180-TAGE LICHT</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.pinhole">03 // PINHOLE & SOLAR</div>
       </button>
 
-      <button data-filter="kits" class="filter-btn hw-key px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="kits" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">04 // HARDWARE & ZINES</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.kits">04 // DIY-KITS & ZINES</div>
       </button>
 
-      <button data-filter="workshops" class="filter-btn hw-key px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="workshops" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">05 // LUZERN & BERN</div>
-        <div class="text-[11px] font-bold truncate" data-i18n="filter.workshops">05 // WORKSHOPS & LOG</div>
+        <div class="text-[11px] font-bold truncate" data-i18n="filter.workshops">05 // WORKSHOPS</div>
+      </button>
+
+      <button data-filter="exhibitions" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+        <div class="hw-sub text-[9px] text-neutral-500 font-bold">06 // REFERENZEN</div>
+        <div class="text-[11px] font-bold truncate">06 // PROJEKTE & AUSST.</div>
+      </button>
+
+      <button data-filter="about" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+        <div class="hw-sub text-[9px] text-neutral-500 font-bold">07 // ATELIER-PROFIL</div>
+        <div class="text-[11px] font-bold truncate">07 // ÜBER MICH</div>
       </button>
     </div>
 
@@ -864,11 +874,17 @@
           <button data-admin-tab="workshops" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
             03 // WORKSHOPS
           </button>
+          <button data-admin-tab="exhibitions" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
+            04 // PROJEKTE & AUSSTELLUNGEN
+          </button>
+          <button data-admin-tab="profile" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
+            05 // ÜBER MICH (PROFIL)
+          </button>
           <button data-admin-tab="categories" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
-            04 // KATEGORIEN & KÜRZEL
+            06 // KATEGORIEN & KÜRZEL
           </button>
           <button data-admin-tab="translations" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
-            05 // TRANSLATIONS (DE/EN)
+            07 // TRANSLATIONS (DE/EN)
           </button>
         </div>
 
@@ -1253,7 +1269,148 @@
             <div id="admin-workshops-list" class="bg-neutral-950 border border-neutral-800 p-4 text-xs"></div>
           </div>
 
-          <!-- TAB 04: KATEGORIEN & KÜRZEL MANAGER -->
+          <!-- TAB 04: PROJEKTE & AUSSTELLUNGEN -->
+          <div id="admin-tab-exhibitions" class="hidden space-y-4">
+            <div class="bg-neutral-950 border border-neutral-800 p-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h3 class="font-bold text-sm text-device-yellow">PROJEKT / AUSSTELLUNG EINTRAGEN (`public.exhibitions`)</h3>
+                <button type="button" id="btn-reset-exhibition-form" class="text-[11px] text-neutral-400 hover:text-white underline">
+                  Formular leeren
+                </button>
+              </div>
+              <form id="form-admin-exhibition" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">CODE *</label>
+                    <input type="text" id="exh-code" required placeholder="EXH-2026-01" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] text-neutral-400">TITEL (PROJEKT / AUSSTELLUNG) *</label>
+                    <input type="text" id="exh-title" required placeholder="Belichtete Zeit – Gruppenausstellung" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">TYP</label>
+                    <select id="exh-type" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                      <option value="group_exhibition">Gruppenausstellung</option>
+                      <option value="solo_exhibition">Einzelausstellung</option>
+                      <option value="project">Projekt / Kollaboration</option>
+                      <option value="popup_event">Pop-up / Zwischennutzung</option>
+                      <option value="installation">Installation</option>
+                      <option value="field_log">Feld-Experiment / Log</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">ORT / INSTITUTION *</label>
+                    <input type="text" id="exh-venue" required placeholder="Neubad / PROGR / Galerie..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">STADT *</label>
+                    <input type="text" id="exh-city" required placeholder="Luzern / Bern" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">STARTDATUM *</label>
+                    <input type="date" id="exh-start" required class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">ENDDATUM (OPTIONAL)</label>
+                    <input type="date" id="exh-end" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">LINK (OPTIONAL)</label>
+                    <input type="url" id="exh-url" placeholder="https://..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] text-neutral-400">VERNISSAGE / ROLLE / KURZINFO</label>
+                    <input type="text" id="exh-vernissage" placeholder="z.B. Teilnahme mit 2m-Cyanotypie & Live-Labor" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] text-neutral-400">BESCHREIBUNG *</label>
+                    <textarea id="exh-desc" rows="2" required placeholder="Worum ging es bei diesem Projekt oder dieser Ausstellung?" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
+                  </div>
+                  <div class="sm:col-span-3 flex items-center justify-between pt-1">
+                    <span id="exh-save-status" class="text-[11px] font-bold text-emerald-400"></span>
+                    <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">PROJEKT / AUSSTELLUNG SPEICHERN</button>
+                  </div>
+                </div>
+                <div class="lg:col-span-4 border border-dashed border-neutral-700 p-3 bg-neutral-900/50 space-y-2">
+                  <label class="block font-bold text-[11px] text-white">
+                    📷 FOTO (OPTIONAL):
+                    <input type="file" id="exh-img-input" accept="image/*" class="block mt-1 text-[11px] text-neutral-300 w-full">
+                  </label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <canvas id="exh-dither-preview" width="384" height="384" class="w-full aspect-square border border-neutral-600 pixelated bg-white"></canvas>
+                    <canvas id="exh-color-preview" width="400" height="400" class="w-full aspect-square border border-neutral-600 bg-neutral-800"></canvas>
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div id="admin-exhibitions-list" class="bg-neutral-950 border border-neutral-800 p-4 text-xs"></div>
+          </div>
+
+          <!-- TAB 05: ÜBER MICH (KÜNSTLERPROFIL & PORTRAIT) -->
+          <div id="admin-tab-profile" class="hidden space-y-4">
+            <div class="bg-neutral-950 border border-neutral-800 p-4 space-y-3 text-xs">
+              <div class="border-b border-neutral-800 pb-2">
+                <h3 class="font-bold text-sm text-device-yellow">ÜBER MICH // ATELIER-PROFIL & PORTRAIT (`public.artist_profile`)</h3>
+              </div>
+              <form id="form-admin-profile" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">NAME / KÜNSTLERNAME *</label>
+                    <input type="text" id="prof-name" required placeholder="Simon" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">STANDORT</label>
+                    <input type="text" id="prof-location" placeholder="Luzern / Bern (Schweiz)" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] text-neutral-400">UNTERTITEL / TAGLINE</label>
+                    <input type="text" id="prof-tagline" placeholder="Atelier amZeichnen.ch // Analoges Labor & Endlos-Archiv" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] text-neutral-400">FOKUS / TECHNIKEN</label>
+                    <input type="text" id="prof-focus" placeholder="Farbstift-Originale • Cyanotypie • Solargraphie • DIY-Kits" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] text-neutral-400">ÜBER MICH TEXT (DE) *</label>
+                    <textarea id="prof-bio-de" rows="3" required placeholder="Erzähle etwas über dich und dein Atelier..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] text-neutral-400">ABOUT TEXT (EN, OPTIONAL)</label>
+                    <textarea id="prof-bio-en" rows="2" placeholder="English bio..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">E-MAIL</label>
+                    <input type="email" id="prof-email" placeholder="simon@amzeichnen.ch" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400">INSTAGRAM</label>
+                    <input type="text" id="prof-instagram" placeholder="@simon.amZeichnen" class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white">
+                  </div>
+                  <div class="sm:col-span-2 flex items-center justify-between pt-2 border-t border-neutral-800">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" id="prof-published" checked class="accent-orange-500">
+                      <span>„ÜBER MICH“ AUF DER WEBSEITE ANZEIGEN</span>
+                    </label>
+                    <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">PROFIL SPEICHERN</button>
+                  </div>
+                  <div id="prof-save-status" class="sm:col-span-2 text-[11px] font-bold text-emerald-400"></div>
+                </div>
+                <div class="lg:col-span-4 border border-dashed border-neutral-700 p-3 bg-neutral-900/50 space-y-2">
+                  <label class="block font-bold text-[11px] text-white">
+                    📷 DEIN PORTRAIT / ATELIER-FOTO:
+                    <input type="file" id="prof-img-input" accept="image/*" class="block mt-1 text-[11px] text-neutral-300 w-full">
+                  </label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <canvas id="prof-dither-preview" width="384" height="384" class="w-full aspect-square border border-neutral-600 pixelated bg-white"></canvas>
+                    <canvas id="prof-color-preview" width="400" height="400" class="w-full aspect-square border border-neutral-600 bg-neutral-800"></canvas>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 06: KATEGORIEN & KÜRZEL MANAGER -->
           <div id="admin-tab-categories" class="hidden space-y-4">
             <div class="bg-neutral-950 border border-neutral-800 p-4 space-y-3 text-xs">
               <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
@@ -1707,6 +1864,20 @@
       return 2026;
     }
 
+    const FALLBACK_PROFILE = {
+      id: 'main',
+      name: 'Simon',
+      tagline: 'Atelier amZeichnen.ch // Analoges Labor & Endlos-Archiv',
+      location: 'Luzern / Bern (Schweiz)',
+      bio_de: 'Ich arbeite an der Schnittstelle von entschleunigtem, analogem Handwerk und technischer Minimal-Ästhetik: mehrschichtige Farbstift-Originale auf Papier und Holzpanels, lebensgrosse Cyanotypie-Sonnendrucke, selbstgebaute Lochkameras und halbjährige Solargraphien.',
+      bio_en: 'Working at the intersection of slow analog craft and technical minimalism.',
+      focus_text: 'Farbstift-Originale • Fine-Art-Prints • Cyanotypie • Pinhole & Solargraphie • DIY-Kits & Workshops',
+      email: 'simon@amzeichnen.ch',
+      instagram_handle: '@simon.amZeichnen',
+      website_url: 'https://amzeichnen.ch',
+      is_published: true
+    };
+
     /* ---------------------------------------------------------------------
        4. GLOBAL APPLICATION STATE
        --------------------------------------------------------------------- */
@@ -1726,6 +1897,7 @@
       products: [],
       workshops: [],
       exhibitions: [],
+      profile: { ...FALLBACK_PROFILE },
       cart: [],
       currentUser: null,
       isAdmin: false,
@@ -2018,13 +2190,14 @@
       lcdText.textContent = 'SYNCING SUPABASE...';
 
       try {
-        const [trRes, catRes, artRes, prodRes, wsRes, exhRes] = await Promise.all([
+        const [trRes, catRes, artRes, prodRes, wsRes, exhRes, profRes] = await Promise.all([
           supabaseClient.from('translations').select('*'),
           supabaseClient.from('categories').select('*').order('sort_order', { ascending: true }),
           supabaseClient.from('artworks').select('*').order('sort_order', { ascending: false }).order('printed_at', { ascending: false }),
           supabaseClient.from('products').select('*').order('sort_order', { ascending: true }),
           supabaseClient.from('workshops').select('*').order('start_time', { ascending: true }),
-          supabaseClient.from('exhibitions').select('*').order('start_date', { ascending: false })
+          supabaseClient.from('exhibitions').select('*').order('start_date', { ascending: false }),
+          supabaseClient.from('artist_profile').select('*').eq('id', 'main').maybeSingle()
         ]);
 
         // 0. Categories (Live Supabase oder Fallback inkl. Print)
@@ -2051,9 +2224,13 @@
         // 4. Workshops (Direkt aus Supabase)
         state.workshops = wsRes.error ? [...FALLBACK_WORKSHOPS] : (wsRes.data || []);
 
-        // 5. Exhibitions / Logbuch (Direkt aus Supabase, falls noch leer optional Logbuch)
+        // 5. Exhibitions / Projekte (Direkt aus Supabase)
         state.exhibitions = exhRes.error ? [...FALLBACK_EXHIBITIONS] : (exhRes.data || []);
 
+        // 6. Artist Profile ("Über mich")
+        state.profile = profRes.error ? { ...FALLBACK_PROFILE } : (profRes.data || { ...FALLBACK_PROFILE });
+
+        updateMenuVisibility();
         populateCategorySelects();
         populateYearFilter();
         renderCategoryPillBar();
@@ -2068,11 +2245,47 @@
         state.products = [...FALLBACK_PRODUCTS];
         state.workshops = [...FALLBACK_WORKSHOPS];
         state.exhibitions = [...FALLBACK_EXHIBITIONS];
+        state.profile = { ...FALLBACK_PROFILE };
+        updateMenuVisibility();
         populateCategorySelects();
         populateYearFilter();
         renderCategoryPillBar();
         renderSeriesPillBar();
         renderReceiptFeed();
+      }
+    }
+
+    function updateMenuVisibility() {
+      const hasDrawing = state.artworks.some(a => ['drawing', 'print', 'relief_3d'].includes(a.category));
+      const hasCyanotype = state.artworks.some(a => a.category === 'cyanotype');
+      const hasPinhole = state.artworks.some(a => a.category === 'pinhole' || a.category === 'solargraphy');
+      const hasKits = state.products.length > 0;
+      const hasWorkshops = state.workshops.length > 0;
+      const hasExhibitions = state.exhibitions.length > 0;
+      const hasAbout = Boolean(state.profile && state.profile.is_published !== false);
+
+      const visibilityMap = {
+        all: true,
+        drawing: hasDrawing,
+        cyanotype: hasCyanotype,
+        pinhole: hasPinhole,
+        kits: hasKits,
+        workshops: hasWorkshops,
+        exhibitions: hasExhibitions,
+        about: hasAbout
+      };
+
+      document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(btn => {
+        const key = btn.getAttribute('data-filter');
+        const visible = Boolean(visibilityMap[key]);
+        btn.classList.toggle('hidden', !visible);
+      });
+
+      if (!visibilityMap[state.activeFilter]) {
+        state.activeFilter = 'all';
+        document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
+          b.classList.toggle('active-filter', b.getAttribute('data-filter') === 'all');
+        });
       }
     }
 
@@ -2143,19 +2356,26 @@
     function renderCategoryPillBar() {
       const bar = document.getElementById('category-pill-bar');
       if (!bar) return;
-      if (state.activeFilter === 'kits' || state.activeFilter === 'workshops') {
+      if (['kits', 'workshops', 'exhibitions', 'about'].includes(state.activeFilter) || state.artworks.length === 0) {
         bar.classList.add('hidden');
         return;
       }
       bar.classList.remove('hidden');
+
+      const populatedCategories = state.categories.filter(
+        c => c.is_active !== false && state.artworks.some(a => a.category === c.slug)
+      );
+
+      if (state.activeCategoryPill !== 'ALL' && !populatedCategories.some(c => c.slug === state.activeCategoryPill)) {
+        state.activeCategoryPill = 'ALL';
+      }
 
       const allBtn = `
         <button data-cat="ALL" class="cat-pill px-2 py-0.5 border border-thermal-ink font-mono text-[10px] transition-colors ${state.activeCategoryPill === 'ALL' ? 'bg-device-accent text-white font-bold border-device-accent' : 'hover:bg-black/10'}">
           ALLE KATEGORIEN
         </button>
       `;
-      const pills = state.categories
-        .filter(c => c.is_active !== false)
+      const pills = populatedCategories
         .map(c => {
           const isActive = state.activeCategoryPill === c.slug;
           const label = state.lang === 'en' ? (c.name_en || c.name_de) : c.name_de;
@@ -2452,22 +2672,101 @@
       `;
     }
 
-    function renderExhibitionReceiptCard(exh) {
+    function renderAboutProfileCard(prof) {
+      if (!prof || prof.is_published === false) return '';
+      const bio = state.lang === 'en' ? (prof.bio_en || prof.bio_de) : prof.bio_de;
+      const visuals = getVisualPairForItem({
+        artwork_code: 'PROFILE-SIMON',
+        category: 'drawing',
+        image_dither_url: prof.image_dither_url,
+        image_color_url: prof.image_color_url
+      });
+
       return `
-        <article class="border border-dashed border-thermal-ink p-3 font-mono text-[11px] bg-black/[0.02]">
-          <div class="flex items-center justify-between text-[10px] text-thermal-faded border-b border-dotted border-thermal-ink/40 pb-1">
-            <span>LOGBUCH // ${exh.exhibition_code}</span>
-            <span>${exh.city.toUpperCase()} • ${exh.start_date || '2026'}</span>
+        <article class="receipt-entry border-2 border-thermal-ink p-4 bg-thermal-paperBright/60">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono border-b border-thermal-ink pb-1.5">
+            <span class="font-bold">ATELIER-PROFIL // ÜBER MICH</span>
+            <span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold">${(prof.location || 'SCHWEIZ').toUpperCase()}</span>
           </div>
-          <div class="font-bold text-xs mt-1.5">${exh.title_de}</div>
-          <div class="text-[10px] text-thermal-faded">${exh.venue_name} ${exh.vernissage_info ? `• ${exh.vernissage_info}` : ''}</div>
-          <p class="font-receipt text-xs mt-1">${exh.description_de}</p>
-          ${exh.external_link_url ? `
-            <a href="${exh.external_link_url}" target="_blank" rel="noopener"
-               class="inline-block mt-2 px-2.5 py-1 border border-thermal-ink font-bold text-[10px] hover:bg-neutral-900 hover:text-white">
-              [ ↗ INTERAKTIVE KARTE ÖFFNEN: ${exh.external_link_url} ]
-            </a>
-          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 my-3 items-start">
+            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${prof.name}">
+              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${prof.name}">
+              <div class="scanline-bar"></div>
+              <div class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 text-white font-mono text-[9px]">
+                [ ◐ HOVER FÜR ECHTFARBE ]
+              </div>
+            </div>
+
+            <div class="sm:col-span-3 space-y-2">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold tracking-tight">${prof.name || 'Simon'}</h3>
+                <div class="text-[11px] font-mono text-thermal-faded">${prof.tagline || ''}</div>
+              </div>
+              <p class="text-xs leading-relaxed">${bio || ''}</p>
+              ${prof.focus_text ? `
+                <div class="p-2 border border-dotted border-thermal-ink/50 font-mono text-[10px] bg-black/[0.02]">
+                  <b>FOKUS & MEDIEN:</b> ${prof.focus_text}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-thermal-ink flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+            <div class="flex flex-wrap gap-3">
+              ${prof.email ? `<a href="mailto:${prof.email}" class="underline font-bold">✉ ${prof.email}</a>` : ''}
+              ${prof.instagram_handle ? `<span>📷 ${prof.instagram_handle}</span>` : ''}
+            </div>
+            <span class="text-thermal-faded">ATELIER AMZEICHNEN.CH</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderExhibitionReceiptCard(exh) {
+      const typeLabels = {
+        solo_exhibition: 'EINZELAUSSTELLUNG',
+        group_exhibition: 'GRUPPENAUSSTELLUNG',
+        project: 'PROJEKT / KOLLABORATION',
+        popup_event: 'POP-UP / ZWISCHENNUTZUNG',
+        installation: 'INSTALLATION',
+        field_log: 'FELD-EXPERIMENT'
+      };
+      const hasPhoto = Boolean(exh.image_dither_url || exh.image_color_url);
+      const visuals = hasPhoto ? getVisualPairForItem({
+        artwork_code: exh.exhibition_code,
+        category: 'cyanotype',
+        image_dither_url: exh.image_dither_url,
+        image_color_url: exh.image_color_url
+      }) : null;
+
+      return `
+        <article class="border-2 border-thermal-ink p-3.5 font-mono text-[11px] bg-thermal-paperBright/40">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-thermal-faded border-b border-thermal-ink/40 pb-1.5">
+            <span class="font-bold text-thermal-ink">${typeLabels[exh.entry_type] || 'PROJEKT / AUSSTELLUNG'} // ${exh.exhibition_code}</span>
+            <span>${(exh.city || '').toUpperCase()} • ${exh.start_date || ''}${exh.end_date ? ` – ${exh.end_date}` : ''}</span>
+          </div>
+
+          <div class="${hasPhoto ? 'grid grid-cols-1 sm:grid-cols-5 gap-3 mt-2.5 items-center' : 'mt-2'}">
+            ${hasPhoto ? `
+              <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+                <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${exh.title_de}">
+                <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${exh.title_de}">
+              </div>
+            ` : ''}
+            <div class="${hasPhoto ? 'sm:col-span-3' : ''}">
+              <div class="font-bold text-sm text-thermal-ink">${exh.title_de}</div>
+              <div class="text-[10px] text-thermal-faded mt-0.5">${exh.venue_name} ${exh.vernissage_info ? `• ${exh.vernissage_info}` : ''}</div>
+              <p class="font-receipt text-xs mt-1.5 leading-snug">${exh.description_de}</p>
+              ${exh.external_link_url ? `
+                <a href="${exh.external_link_url}" target="_blank" rel="noopener"
+                   class="inline-block mt-2 px-2.5 py-1 border border-thermal-ink font-bold text-[10px] hover:bg-neutral-900 hover:text-white">
+                  [ ↗ PROJEKT-LINK ÖFFNEN ]
+                </a>
+              ` : ''}
+            </div>
+          </div>
         </article>
       `;
     }
@@ -2489,7 +2788,7 @@
         if (state.activeFilter === 'drawing' && !['drawing', 'print', 'relief_3d'].includes(a.category)) return false;
         if (state.activeFilter === 'cyanotype' && a.category !== 'cyanotype') return false;
         if (state.activeFilter === 'pinhole' && a.category !== 'pinhole' && a.category !== 'solargraphy') return false;
-        if (state.activeFilter === 'kits' || state.activeFilter === 'workshops') return false;
+        if (['kits', 'workshops', 'exhibitions', 'about'].includes(state.activeFilter)) return false;
 
         if (state.activeCategoryPill !== 'ALL' && a.category !== state.activeCategoryPill) return false;
         if (state.activeYear !== 'ALL' && String(getArtworkYear(a)) !== String(state.activeYear)) return false;
@@ -2514,20 +2813,32 @@
       });
 
       // 2. DIY-Kits & Zines filtern
-      const showProducts = state.activeFilter === 'all' || state.activeFilter === 'kits' || state.activeFilter === 'pinhole';
+      const showProducts = state.activeFilter === 'all' || state.activeFilter === 'kits';
       const filteredProducts = showProducts
         ? state.products.filter(p => !q || `${p.sku} ${p.title_de} ${p.description_de}`.toLowerCase().includes(q))
         : [];
 
-      // 3. Workshops & Logbuch filtern
-      const showWorkshops = state.activeFilter === 'all' || state.activeFilter === 'workshops' || state.activeFilter === 'cyanotype';
+      // 3. Workshops filtern
+      const showWorkshops = state.activeFilter === 'all' || state.activeFilter === 'workshops';
       const filteredWorkshops = showWorkshops
         ? state.workshops.filter(w => !q || `${w.workshop_code} ${w.title_de} ${w.location_city}`.toLowerCase().includes(q))
         : [];
 
-      const showExhibitions = state.activeFilter === 'all' || state.activeFilter === 'workshops' || state.activeFilter === 'pinhole';
+      // 4. Projekte & Ausstellungen filtern
+      const showExhibitions = state.activeFilter === 'all' || state.activeFilter === 'exhibitions';
+      const filteredExhibitions = showExhibitions
+        ? state.exhibitions.filter(e => !q || `${e.exhibition_code} ${e.title_de} ${e.venue_name} ${e.city}`.toLowerCase().includes(q))
+        : [];
+
+      // 5. Über mich Profil
+      const showAbout = (state.activeFilter === 'all' || state.activeFilter === 'about') && state.profile && state.profile.is_published !== false;
 
       let html = '';
+
+      // Wenn explizit "Über mich" gewählt wurde, ganz oben anzeigen
+      if (state.activeFilter === 'about' && showAbout) {
+        html += renderAboutProfileCard(state.profile);
+      }
 
       // Sektion A: Kunstwerke
       if (filteredArtworks.length > 0) {
@@ -2568,15 +2879,24 @@
         `;
       }
 
-      // Sektion D: Ausstellungs-Logbuch & map.solargrafie.ch
-      if (showExhibitions && state.exhibitions.length > 0) {
+      // Sektion D: Projekte & Ausstellungen
+      if (filteredExhibitions.length > 0) {
         html += `
           <div class="space-y-3 pt-2">
             <div class="flex items-center justify-between text-[11px] font-mono border-b-2 border-thermal-ink pb-1">
-              <span class="font-bold">>>> SEKTION 04 // AUSSTELLUNGS-LOGBUCH & FELD-EXPERIMENTE</span>
-              <span class="text-thermal-faded">POP-UP LABOR</span>
+              <span class="font-bold">>>> SEKTION 04 // PROJEKTE & AUSSTELLUNGEN (${filteredExhibitions.length})</span>
+              <span class="text-thermal-faded">TEILNAHMEN & LOGBUCH</span>
             </div>
-            ${state.exhibitions.map(renderExhibitionReceiptCard).join('')}
+            ${filteredExhibitions.map(renderExhibitionReceiptCard).join('')}
+          </div>
+        `;
+      }
+
+      // Sektion E: Über mich (auf Master-Rolle am Ende vor dem Newsletter)
+      if (state.activeFilter === 'all' && showAbout) {
+        html += `
+          <div class="space-y-3 pt-2">
+            ${renderAboutProfileCard(state.profile)}
           </div>
         `;
       }
@@ -3139,7 +3459,7 @@
         });
         btn.className = 'admin-tab-btn px-3 py-1.5 bg-neutral-800 text-white font-bold border-t border-x border-neutral-600';
 
-        ['artworks', 'products', 'workshops', 'categories', 'translations'].forEach(tab => {
+        ['artworks', 'products', 'workshops', 'exhibitions', 'profile', 'categories', 'translations'].forEach(tab => {
           document.getElementById(`admin-tab-${tab}`).classList.toggle('hidden', tab !== target);
         });
       });
@@ -3147,6 +3467,8 @@
 
     let currentProdImageCanvas = null;
     let currentWsImageCanvas = null;
+    let currentExhImageCanvas = null;
+    let currentProfImageCanvas = null;
     let isEditingArtwork = false;
 
     function autoUpdateArtworkCodeIfNew() {
@@ -3187,6 +3509,16 @@
         currentWsImageCanvas = renderProceduralColorCanvas({ workshop_code: 'WS-01', category: 'cyanotype' }, 400, 400);
       }
       drawDitherAndColorToCanvases(currentWsImageCanvas, 'ws-dither-preview', 'ws-color-preview');
+
+      if (!currentExhImageCanvas) {
+        currentExhImageCanvas = renderProceduralColorCanvas({ artwork_code: 'EXH-01', category: 'cyanotype' }, 400, 400);
+      }
+      drawDitherAndColorToCanvases(currentExhImageCanvas, 'exh-dither-preview', 'exh-color-preview');
+
+      if (!currentProfImageCanvas) {
+        currentProfImageCanvas = renderProceduralColorCanvas({ artwork_code: 'PROFILE-SIMON', category: 'drawing' }, 400, 400);
+      }
+      drawDitherAndColorToCanvases(currentProfImageCanvas, 'prof-dither-preview', 'prof-color-preview');
     }
 
     function drawDitherAndColorToCanvases(sourceCanvas, ditherCanvasId, colorCanvasId) {
@@ -3299,6 +3631,14 @@
     bindImageFileToCanvas('ws-img-input', (c) => {
       currentWsImageCanvas = c;
       drawDitherAndColorToCanvases(c, 'ws-dither-preview', 'ws-color-preview');
+    });
+    bindImageFileToCanvas('exh-img-input', (c) => {
+      currentExhImageCanvas = c;
+      drawDitherAndColorToCanvases(c, 'exh-dither-preview', 'exh-color-preview');
+    });
+    bindImageFileToCanvas('prof-img-input', (c) => {
+      currentProfImageCanvas = c;
+      drawDitherAndColorToCanvases(c, 'prof-dither-preview', 'prof-color-preview');
     });
 
     function canvasToBlob(canvas, mimeType = 'image/webp', quality = 0.85) {
@@ -3605,7 +3945,79 @@
         });
       }
 
-      // 4. Categories Liste im Admin
+      // 4. Exhibitions / Projekte Liste im Admin (inkl. EDIT & LÖSCHEN)
+      const exhList = document.getElementById('admin-exhibitions-list');
+      if (exhList) {
+        exhList.innerHTML = `
+          <div class="font-bold text-neutral-300 mb-2">PROJEKTE & AUSSTELLUNGEN (${state.exhibitions.length}):</div>
+          <div class="space-y-1.5">
+            ${state.exhibitions.map(ex => `
+              <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
+                <span class="text-amber-300 font-bold">${ex.exhibition_code}</span>
+                <span class="text-neutral-200 flex-1 truncate">${ex.title_de} (${ex.city})</span>
+                <span class="text-neutral-400">${ex.start_date || ''}</span>
+                <div class="flex gap-1">
+                  <button type="button" data-edit-exh="${ex.exhibition_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+                  <button type="button" data-del-exh="${ex.exhibition_code}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        exhList.querySelectorAll('[data-edit-exh]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ex = state.exhibitions.find(x => x.exhibition_code === btn.getAttribute('data-edit-exh'));
+            if (!ex) return;
+            document.getElementById('exh-code').value = ex.exhibition_code;
+            document.getElementById('exh-title').value = ex.title_de;
+            document.getElementById('exh-type').value = ex.entry_type || 'group_exhibition';
+            document.getElementById('exh-venue').value = ex.venue_name || '';
+            document.getElementById('exh-city').value = ex.city || '';
+            document.getElementById('exh-start').value = ex.start_date || '';
+            document.getElementById('exh-end').value = ex.end_date || '';
+            document.getElementById('exh-url').value = ex.external_link_url || '';
+            document.getElementById('exh-vernissage').value = ex.vernissage_info || '';
+            document.getElementById('exh-desc').value = ex.description_de || '';
+            document.getElementById('exh-img-input').value = '';
+            currentExhImageCanvas = renderProceduralColorCanvas({ artwork_code: ex.exhibition_code, category: 'cyanotype' }, 400, 400);
+            drawDitherAndColorToCanvases(currentExhImageCanvas, 'exh-dither-preview', 'exh-color-preview');
+          });
+        });
+
+        exhList.querySelectorAll('[data-del-exh]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-del-exh');
+            if (!confirm(`Projekt / Ausstellung ${code} wirklich löschen?`)) return;
+            const statusEl = document.getElementById('exh-save-status');
+            const { error } = await supabaseClient.from('exhibitions').delete().eq('exhibition_code', code);
+            if (error) {
+              statusEl.textContent = `Fehler beim Löschen: ${error.message}`;
+              statusEl.className = 'text-[11px] font-bold text-red-400';
+            } else {
+              statusEl.textContent = `✓ Eintrag ${code} gelöscht.`;
+              statusEl.className = 'text-[11px] font-bold text-emerald-400';
+              await loadAllSupabaseData();
+              renderAdminTables();
+            }
+          });
+        });
+      }
+
+      // 5. Über mich Profil im Admin vorbefüllen
+      if (state.profile) {
+        document.getElementById('prof-name').value = state.profile.name || '';
+        document.getElementById('prof-location').value = state.profile.location || '';
+        document.getElementById('prof-tagline').value = state.profile.tagline || '';
+        document.getElementById('prof-focus').value = state.profile.focus_text || '';
+        document.getElementById('prof-bio-de').value = state.profile.bio_de || '';
+        document.getElementById('prof-bio-en').value = state.profile.bio_en || '';
+        document.getElementById('prof-email').value = state.profile.email || '';
+        document.getElementById('prof-instagram').value = state.profile.instagram_handle || '';
+        document.getElementById('prof-published').checked = state.profile.is_published !== false;
+      }
+
+      // 6. Categories Liste im Admin
       const catList = document.getElementById('admin-categories-list');
       if (catList) {
         catList.innerHTML = `
@@ -3694,6 +4106,105 @@
 
     document.getElementById('btn-reset-category-form').addEventListener('click', () => {
       document.getElementById('form-admin-category').reset();
+    });
+
+    document.getElementById('btn-reset-exhibition-form').addEventListener('click', () => {
+      document.getElementById('form-admin-exhibition').reset();
+      currentExhImageCanvas = null;
+      initSecondaryAdminCanvases();
+    });
+
+    // Projekt / Ausstellung im Admin speichern (inkl. optionalem Foto-Upload)
+    document.getElementById('form-admin-exhibition').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('exh-save-status');
+      statusEl.textContent = 'Speichere Projekt / Ausstellung...';
+
+      const code = document.getElementById('exh-code').value.trim().toUpperCase();
+      const titleDe = document.getElementById('exh-title').value.trim();
+      const slug = `${code}-${titleDe}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const existing = state.exhibitions.find(x => x.exhibition_code === code);
+      const hasNewFile = document.getElementById('exh-img-input').files.length > 0;
+
+      let ditherUrl = existing?.image_dither_url || null;
+      let colorUrl = existing?.image_color_url || null;
+
+      if (hasNewFile) {
+        const res = await uploadImagePairToStorage(
+          'exhibitions',
+          code,
+          document.getElementById('exh-dither-preview'),
+          document.getElementById('exh-color-preview')
+        );
+        ditherUrl = res.ditherUrl;
+        colorUrl = res.colorUrl;
+      }
+
+      const payload = {
+        exhibition_code: code,
+        slug,
+        title_de: titleDe,
+        entry_type: document.getElementById('exh-type').value,
+        venue_name: document.getElementById('exh-venue').value.trim(),
+        city: document.getElementById('exh-city').value.trim(),
+        start_date: document.getElementById('exh-start').value,
+        end_date: document.getElementById('exh-end').value || null,
+        vernissage_info: document.getElementById('exh-vernissage').value.trim() || null,
+        external_link_url: document.getElementById('exh-url').value.trim() || null,
+        description_de: document.getElementById('exh-desc').value.trim(),
+        image_dither_url: ditherUrl,
+        image_color_url: colorUrl,
+        is_published: true
+      };
+
+      const { error } = await supabaseClient.from('exhibitions').upsert(payload, { onConflict: 'exhibition_code' });
+      statusEl.textContent = error ? `Fehler: ${error.message}` : `✓ ${code} gespeichert!`;
+      statusEl.className = error ? 'text-[11px] font-bold text-red-400' : 'text-[11px] font-bold text-emerald-400';
+      await loadAllSupabaseData();
+      renderAdminTables();
+    });
+
+    // Über mich Profil im Admin speichern (inkl. Portrait-Foto)
+    document.getElementById('form-admin-profile').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('prof-save-status');
+      statusEl.textContent = 'Speichere Profil & Portrait...';
+
+      const hasNewFile = document.getElementById('prof-img-input').files.length > 0;
+      let ditherUrl = state.profile?.image_dither_url || null;
+      let colorUrl = state.profile?.image_color_url || null;
+
+      if (hasNewFile) {
+        const res = await uploadImagePairToStorage(
+          'profile',
+          'simon',
+          document.getElementById('prof-dither-preview'),
+          document.getElementById('prof-color-preview')
+        );
+        ditherUrl = res.ditherUrl;
+        colorUrl = res.colorUrl;
+      }
+
+      const payload = {
+        id: 'main',
+        name: document.getElementById('prof-name').value.trim(),
+        location: document.getElementById('prof-location').value.trim(),
+        tagline: document.getElementById('prof-tagline').value.trim(),
+        focus_text: document.getElementById('prof-focus').value.trim(),
+        bio_de: document.getElementById('prof-bio-de').value.trim(),
+        bio_en: document.getElementById('prof-bio-en').value.trim() || null,
+        email: document.getElementById('prof-email').value.trim(),
+        instagram_handle: document.getElementById('prof-instagram').value.trim(),
+        image_dither_url: ditherUrl,
+        image_color_url: colorUrl,
+        is_published: document.getElementById('prof-published').checked
+      };
+
+      const { error } = await supabaseClient.from('artist_profile').upsert(payload, { onConflict: 'id' });
+      statusEl.textContent = error ? `Fehler (bitte 07-profile-and-exhibitions.sql ausführen): ${error.message}` : '✓ Profil & Portrait gespeichert!';
+      statusEl.className = error ? 'text-[11px] font-bold text-red-400' : 'text-[11px] font-bold text-emerald-400';
+      await loadAllSupabaseData();
+      renderAdminTables();
     });
 
     document.getElementById('brand-home-trigger').addEventListener('click', () => {
