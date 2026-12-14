@@ -179,6 +179,10 @@
       <!-- 4. EXPORT BUTTONS -->
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-2 text-xs">
         <div class="text-xs font-bold text-device-accent tracking-wider">4. ZUSCHNITT EXPORTIEREN</div>
+        <label class="flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer pb-1">
+          <input type="checkbox" id="chk-print-marks" checked class="accent-orange-500">
+          <span>Schnittlinie & Rand-ID im Zwischenraum</span>
+        </label>
         <button id="btn-export-png" type="button" class="w-full py-2.5 px-3 bg-device-accent hover:bg-orange-600 text-white font-bold text-xs transition-colors">
           ⬇ DRUCK-BOGEN HERUNTERLADEN (PNG)
         </button>
@@ -405,14 +409,16 @@
       items.sort((a, b) => b.boxH - a.boxH || b.boxW - a.boxW);
 
       const placed = [];
+      const labelMarginMm = 7; // Platz im weissen Zwischenraum über jedem Streifen (ausserhalb des Bildes!)
+      const rowGap = Math.max(gap, labelMarginMm);
       let curX = gap;
-      let curY = gap;
+      let curY = rowGap;
       let rowH = 0;
 
       for (const it of items) {
         if (curX + it.boxW + gap > sheetW && curX > gap) {
           curX = gap;
-          curY += rowH + gap;
+          curY += rowH + rowGap;
           rowH = 0;
         }
         placed.push({
@@ -578,15 +584,19 @@
         ctx.drawImage(mapped, srcX, srcY, srcW, srcH, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
-        // Exakte Schneid- / Plotterlinie (Magenta)
-        ctx.strokeStyle = '#d946ef';
-        ctx.lineWidth = Math.max(1, pxPerMm * 0.45);
-        ctx.strokeRect(bx + bPx, by + bPx, cutW * pxPerMm, cutH * pxPerMm);
+        const showMarks = document.getElementById('chk-print-marks').checked;
+        if (showMarks) {
+          // Exakte Schneid- / Plotterlinie (Magenta)
+          ctx.strokeStyle = '#d946ef';
+          ctx.lineWidth = Math.max(1, pxPerMm * 0.45);
+          ctx.strokeRect(bx + bPx, by + bPx, cutW * pxPerMm, cutH * pxPerMm);
 
-        // Streifen-ID direkt neben/in den Beschnitt drucken
-        ctx.fillStyle = '#141414';
-        ctx.font = `bold ${Math.max(9, Math.round(7 * pxPerMm))}px monospace`;
-        ctx.fillText(`${strip.id} (${Math.round(strip.w)}×${Math.round(strip.h)})`, bx + 2, by + Math.max(10, 7 * pxPerMm));
+          // Streifen-ID AUSSERHALB des Stickers im weissen Zwischenraum darüber drucken
+          ctx.fillStyle = '#141414';
+          const fontSize = Math.max(9, Math.round(4.8 * pxPerMm));
+          ctx.font = `bold ${fontSize}px monospace`;
+          ctx.fillText(`${strip.id} (${Math.round(strip.w)}×${Math.round(strip.h)}mm)`, bx, Math.max(fontSize, by - Math.max(2, pxPerMm * 1.2)));
+        }
       });
 
       return canvas;
@@ -626,30 +636,71 @@ ${rects}
       link.click();
     });
 
-    // Export 3: Montage-Plan mit allen Beschriftungen
+    // Export 3: Montage-Plan mit sauber zentrierten & gut lesbaren Beschriftungen
     document.getElementById('btn-export-plan').addEventListener('click', () => {
       const cfg = getConfig();
       const c = document.createElement('canvas');
-      const pxPerMm = 1200 / Math.max(cfg.totalW, cfg.totalH);
-      c.width = Math.round(cfg.totalW * pxPerMm);
-      c.height = Math.round(cfg.totalH * pxPerMm);
+      const pxPerMm = 1600 / Math.max(cfg.totalW, cfg.totalH);
+      const pad = 40;
+      const headerH = 54;
+      const drawW = Math.round(cfg.totalW * pxPerMm);
+      const drawH = Math.round(cfg.totalH * pxPerMm);
+      c.width = drawW + pad * 2;
+      c.height = drawH + pad * 2 + headerH;
+
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#F4F4F0';
       ctx.fillRect(0, 0, c.width, c.height);
 
+      // Titel-Kopf
+      ctx.fillStyle = '#141414';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(`MONTAGE-PLAN // ${cfg.cols}x${cfg.rows} (${cfg.totalW} x ${cfg.totalH} mm)`, pad, 34);
+      ctx.font = '13px monospace';
+      ctx.fillText(`${app.strips.length} Zuschnitt-Teile • Druckbogen: ${app.sheetW} x ${app.sheetH} mm`, pad, 56);
+
       const mapped = renderArtworkMappedToFurniture(cfg, pxPerMm);
+
+      // Pass 1: Alle Streifen & Konturen zeichnen
       app.strips.forEach(s => {
-        const sx = s.x * pxPerMm, sy = s.y * pxPerMm, sw = s.w * pxPerMm, sh = s.h * pxPerMm;
-        ctx.drawImage(mapped, sx, sy, sw, sh, sx, sy, sw, sh);
+        const sx = s.x * pxPerMm;
+        const sy = s.y * pxPerMm;
+        const sw = s.w * pxPerMm;
+        const sh = s.h * pxPerMm;
+        ctx.drawImage(mapped, sx, sy, sw, sh, pad + sx, pad + headerH + sy, sw, sh);
         ctx.strokeStyle = '#141414';
         ctx.lineWidth = 2;
-        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.strokeRect(pad + sx, pad + headerH + sy, sw, sh);
+      });
 
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.fillRect(sx + 4, sy + 4, Math.min(sw - 8, 95), 18);
+      // Pass 2: Alle Labels sauber zentriert & lesbar obenauf zeichnen (schmale vertikale Stege 90° gedreht)
+      app.strips.forEach(s => {
+        const cx = pad + (s.x + s.w / 2) * pxPerMm;
+        const cy = pad + headerH + (s.y + s.h / 2) * pxPerMm;
+        const sw = s.w * pxPerMm;
+        const sh = s.h * pxPerMm;
+        const vertical = s.h > s.w && sw < 65;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (vertical) ctx.rotate(-Math.PI / 2);
+
+        ctx.font = 'bold 13px monospace';
+        const textW = ctx.measureText(s.id).width;
+        const pillW = textW + 12;
+        const pillH = 20;
+
         ctx.fillStyle = '#141414';
-        ctx.font = 'bold 12px monospace';
-        ctx.fillText(s.id, sx + 8, sy + 17);
+        ctx.fillRect(-pillW / 2, -pillH / 2, pillW, pillH);
+        ctx.strokeStyle = '#F4F4F0';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-pillW / 2, -pillH / 2, pillW, pillH);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.id, 0, 1);
+        ctx.restore();
       });
 
       const link = document.createElement('a');
@@ -671,7 +722,7 @@ ${rects}
       updateAll();
     });
 
-    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg'].forEach(id => {
+    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg', 'chk-print-marks'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateAll);
     });
 
