@@ -2399,13 +2399,40 @@
 
     function renderSeriesPillBar() {
       const bar = document.getElementById('series-pill-bar');
-      if (state.activeFilter !== 'all' && state.activeFilter !== 'drawing') {
+      if (!bar) return;
+      if ((state.activeFilter !== 'all' && state.activeFilter !== 'drawing') || state.artworks.length === 0) {
         bar.classList.add('hidden');
         return;
       }
+
+      // Serien dynamisch aus den tatsächlich vorhandenen Supabase-Werken ermitteln
+      const counts = new Map();
+      state.artworks.forEach(a => {
+        const sName = (a.series_name || '').trim();
+        if (sName && sName !== 'Atelier-Serie' && sName !== 'Atelier-Archiv') {
+          counts.set(sName, (counts.get(sName) || 0) + 1);
+        }
+      });
+
+      // Ausblenden, wenn keine Serien mit Einträgen vorhanden sind
+      if (counts.size === 0) {
+        state.activeSeries = 'ALL';
+        bar.classList.add('hidden');
+        return;
+      }
+
+      if (state.activeSeries !== 'ALL' && !counts.has(state.activeSeries)) {
+        state.activeSeries = 'ALL';
+      }
+
       bar.classList.remove('hidden');
 
-      bar.innerHTML = SERIES_CATALOG.map(s => {
+      const seriesEntries = [
+        { code: 'ALL', name: 'Alle Serien', count: state.artworks.length },
+        ...[...counts.entries()].map(([name, count]) => ({ code: name, name, count }))
+      ];
+
+      bar.innerHTML = seriesEntries.map(s => {
         const isActive = state.activeSeries === s.code;
         return `
           <button data-series="${s.code}"
@@ -2795,7 +2822,7 @@
         if (state.activeYear !== 'ALL' && String(getArtworkYear(a)) !== String(state.activeYear)) return false;
 
         if ((state.activeFilter === 'all' || state.activeFilter === 'drawing') && state.activeSeries !== 'ALL') {
-          if (a.series_code !== state.activeSeries) return false;
+          if (a.series_name !== state.activeSeries && a.series_code !== state.activeSeries) return false;
         }
 
         if (q) {
