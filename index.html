@@ -1160,9 +1160,15 @@
                     <label class="block text-[10px] text-neutral-400">BESCHREIBUNG & LIEFERUMFANG *</label>
                     <textarea id="prod-desc" rows="2" required placeholder="Beschreibung & Lieferumfang..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
                   </div>
-                  <div class="sm:col-span-3 flex items-center justify-between pt-1">
-                    <span id="prod-save-status" class="text-[11px] font-bold text-emerald-400"></span>
-                    <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">PRODUKT SPEICHERN</button>
+                  <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label class="inline-flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
+                      <input type="checkbox" id="prod-published" checked class="accent-orange-500">
+                      <span>SOFORT VERÖFFENTLICHEN (sonst Entwurf)</span>
+                    </label>
+                    <div class="flex items-center gap-3 ml-auto">
+                      <span id="prod-save-status" class="text-[11px] font-bold text-emerald-400"></span>
+                      <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">PRODUKT SPEICHERN</button>
+                    </div>
                   </div>
                 </div>
                 <!-- Foto-Upload für Kit/Produkt -->
@@ -1254,9 +1260,15 @@
                     <label class="block text-[10px] text-neutral-400">BESCHREIBUNG *</label>
                     <textarea id="ws-desc" rows="2" required placeholder="Workshop-Beschreibung..." class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
                   </div>
-                  <div class="sm:col-span-3 flex items-center justify-between pt-1">
-                    <span id="ws-save-status" class="text-[11px] font-bold text-emerald-400"></span>
-                    <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">WORKSHOP SPEICHERN</button>
+                  <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label class="inline-flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
+                      <input type="checkbox" id="ws-published" checked class="accent-orange-500">
+                      <span>SOFORT VERÖFFENTLICHEN (sonst Entwurf)</span>
+                    </label>
+                    <div class="flex items-center gap-3 ml-auto">
+                      <span id="ws-save-status" class="text-[11px] font-bold text-emerald-400"></span>
+                      <button type="submit" class="px-4 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold">WORKSHOP SPEICHERN</button>
+                    </div>
                   </div>
                 </div>
                 <!-- Foto-Upload für Workshop -->
@@ -2266,8 +2278,8 @@
       const hasDrawing = state.artworks.some(a => ['drawing', 'print', 'relief_3d'].includes(a.category));
       const hasCyanotype = state.artworks.some(a => a.category === 'cyanotype');
       const hasPinhole = state.artworks.some(a => a.category === 'pinhole' || a.category === 'solargraphy');
-      const hasKits = state.products.length > 0;
-      const hasWorkshops = state.workshops.length > 0;
+      const hasKits = state.products.some(p => p.is_published !== false);
+      const hasWorkshops = state.workshops.some(w => w.is_published !== false);
       const hasExhibitions = state.exhibitions.length > 0;
       const hasAbout = Boolean(state.profile && state.profile.is_published !== false);
 
@@ -2936,16 +2948,16 @@
         return getArtworkDate(b).localeCompare(getArtworkDate(a));
       });
 
-      // 2. DIY-Kits & Zines filtern
+      // 2. DIY-Kits & Zines filtern (Entwürfe nur im /admin sichtbar)
       const showProducts = state.activeFilter === 'all' || state.activeFilter === 'kits';
       const filteredProducts = showProducts
-        ? state.products.filter(p => !q || `${p.sku} ${p.title_de} ${p.description_de}`.toLowerCase().includes(q))
+        ? state.products.filter(p => p.is_published !== false && (!q || `${p.sku} ${p.title_de} ${p.description_de}`.toLowerCase().includes(q)))
         : [];
 
-      // 3. Workshops filtern
+      // 3. Workshops filtern (Entwürfe nur im /admin sichtbar)
       const showWorkshops = state.activeFilter === 'all' || state.activeFilter === 'workshops';
       const filteredWorkshops = showWorkshops
-        ? state.workshops.filter(w => !q || `${w.workshop_code} ${w.title_de} ${w.location_city}`.toLowerCase().includes(q))
+        ? state.workshops.filter(w => w.is_published !== false && (!q || `${w.workshop_code} ${w.title_de} ${w.location_city}`.toLowerCase().includes(q)))
         : [];
 
       // 4. Projekte & Ausstellungen filtern
@@ -4084,17 +4096,22 @@
         prodList.innerHTML = `
           <div class="font-bold text-neutral-300 mb-2">AKTUELLE PRODUKTE (${state.products.length}):</div>
           <div class="space-y-1.5">
-            ${state.products.map(p => `
+            ${state.products.map(p => {
+              const isPub = p.is_published !== false;
+              return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
                 <span class="text-amber-300 font-bold">${p.sku}</span>
+                <span class="px-1.5 py-0.5 text-[9px] font-bold border ${isPub ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-neutral-800 text-neutral-400 border-neutral-600'}">${isPub ? 'VERÖFFENTLICHT' : 'ENTWURF'}</span>
                 <span class="text-neutral-200 flex-1 truncate">${p.title_de}</span>
                 <span class="text-neutral-400">Lager: ${p.stock_quantity} • ${Number(p.price_chf).toFixed(2)} CHF</span>
                 <div class="flex gap-1">
+                  <button type="button" data-toggle-prod-pub="${p.sku}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
                   <button type="button" data-edit-prod="${p.sku}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
                   <button type="button" data-del-prod="${p.sku}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
 
@@ -4110,9 +4127,30 @@
             document.getElementById('prod-stock').value = p.stock_quantity;
             document.getElementById('prod-dims').value = p.dimensions_mm || '';
             document.getElementById('prod-desc').value = p.description_de || '';
+            document.getElementById('prod-published').checked = p.is_published !== false;
             document.getElementById('prod-img-input').value = '';
             currentProdImageCanvas = renderProceduralColorCanvas(p, 400, 400);
             drawDitherAndColorToCanvases(currentProdImageCanvas, 'prod-dither-preview', 'prod-color-preview');
+          });
+        });
+
+        prodList.querySelectorAll('[data-toggle-prod-pub]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const sku = btn.getAttribute('data-toggle-prod-pub');
+            const p = state.products.find(x => x.sku === sku);
+            if (!p) return;
+            const nextPublished = !(p.is_published !== false);
+            const statusEl = document.getElementById('prod-save-status');
+            const { error } = await supabaseClient.from('products').update({ is_published: nextPublished }).eq('sku', sku);
+            if (error) {
+              statusEl.textContent = `Fehler: ${error.message}`;
+              statusEl.className = 'text-[11px] font-bold text-red-400';
+            } else {
+              statusEl.textContent = `✓ Produkt ${sku}: ${nextPublished ? 'Veröffentlicht' : 'Als Entwurf gespeichert'}.`;
+              statusEl.className = 'text-[11px] font-bold text-emerald-400';
+              await loadAllSupabaseData();
+              renderAdminTables();
+            }
           });
         });
 
@@ -4141,17 +4179,22 @@
         wsList.innerHTML = `
           <div class="font-bold text-neutral-300 mb-2">AKTUELLE WORKSHOPS (${state.workshops.length}):</div>
           <div class="space-y-1.5">
-            ${state.workshops.map(w => `
+            ${state.workshops.map(w => {
+              const isPub = w.is_published !== false;
+              return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
                 <span class="text-amber-300 font-bold">${w.workshop_code}</span>
+                <span class="px-1.5 py-0.5 text-[9px] font-bold border ${isPub ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-neutral-800 text-neutral-400 border-neutral-600'}">${isPub ? 'VERÖFFENTLICHT' : 'ENTWURF'}</span>
                 <span class="text-neutral-200 flex-1 truncate">${w.title_de} (${w.location_city})</span>
                 <span class="text-neutral-400">Plätze: ${w.seats_remaining}/${w.max_participants} • ${Number(w.price_chf).toFixed(2)} CHF</span>
                 <div class="flex gap-1">
+                  <button type="button" data-toggle-ws-pub="${w.workshop_code}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
                   <button type="button" data-edit-ws="${w.workshop_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
                   <button type="button" data-del-ws="${w.workshop_code}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
 
@@ -4176,9 +4219,30 @@
             document.getElementById('ws-max-seats').value = w.max_participants;
             document.getElementById('ws-status').value = w.status || 'open';
             document.getElementById('ws-desc').value = w.description_de || '';
+            document.getElementById('ws-published').checked = w.is_published !== false;
             document.getElementById('ws-img-input').value = '';
             currentWsImageCanvas = renderProceduralColorCanvas(w, 400, 400);
             drawDitherAndColorToCanvases(currentWsImageCanvas, 'ws-dither-preview', 'ws-color-preview');
+          });
+        });
+
+        wsList.querySelectorAll('[data-toggle-ws-pub]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-toggle-ws-pub');
+            const w = state.workshops.find(x => x.workshop_code === code);
+            if (!w) return;
+            const nextPublished = !(w.is_published !== false);
+            const statusEl = document.getElementById('ws-save-status');
+            const { error } = await supabaseClient.from('workshops').update({ is_published: nextPublished }).eq('workshop_code', code);
+            if (error) {
+              statusEl.textContent = `Fehler: ${error.message}`;
+              statusEl.className = 'text-[11px] font-bold text-red-400';
+            } else {
+              statusEl.textContent = `✓ Workshop ${code}: ${nextPublished ? 'Veröffentlicht' : 'Als Entwurf gespeichert'}.`;
+              statusEl.className = 'text-[11px] font-bold text-emerald-400';
+              await loadAllSupabaseData();
+              renderAdminTables();
+            }
           });
         });
 
@@ -4508,7 +4572,7 @@
         description_de: document.getElementById('prod-desc').value.trim(),
         image_dither_url: ditherUrl,
         image_color_url: colorUrl,
-        is_published: true
+        is_published: document.getElementById('prod-published').checked
       };
 
       const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'sku' });
@@ -4566,7 +4630,7 @@
         description_de: document.getElementById('ws-desc').value.trim(),
         image_dither_url: ditherUrl,
         image_color_url: colorUrl,
-        is_published: true
+        is_published: document.getElementById('ws-published').checked
       };
 
       const { error } = await supabaseClient.from('workshops').upsert(payload, { onConflict: 'workshop_code' });
