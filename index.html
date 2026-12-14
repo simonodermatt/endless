@@ -2782,8 +2782,9 @@
         setTimeout(() => printer.classList.remove('head-vibrating'), 240);
       }
 
-      // 1. Kunstwerke filtern & sortieren
+      // 1. Kunstwerke filtern & sortieren (Entwürfe nur im /admin sichtbar)
       let filteredArtworks = state.artworks.filter(a => {
+        if (a.is_published === false) return false;
         if (state.hideSold && a.status === 'sold') return false;
         if (state.activeFilter === 'drawing' && !['drawing', 'print', 'relief_3d'].includes(a.category)) return false;
         if (state.activeFilter === 'cyanotype' && a.category !== 'cyanotype') return false;
@@ -3470,6 +3471,30 @@
     let currentExhImageCanvas = null;
     let currentProfImageCanvas = null;
     let isEditingArtwork = false;
+    let editingArtworkImages = null;
+    let adminImageDirty = false;
+
+    function loadExternalImageToCanvas(url, onSuccess, onError) {
+      if (!url || typeof url !== 'string' || !(url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'))) {
+        if (onError) onError();
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        onSuccess(c);
+      };
+      img.onerror = () => {
+        if (onError) onError();
+      };
+      img.src = url;
+    }
 
     function autoUpdateArtworkCodeIfNew() {
       if (isEditingArtwork) return;
@@ -3598,10 +3623,13 @@
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', () => {
+          if (id === 'dither-algo' || id === 'dither-threshold' || id === 'dither-contrast') {
+            adminImageDirty = true;
+          }
           if (id === 'art-category' || id === 'art-created-date') {
             autoUpdateArtworkCodeIfNew();
           }
-          if (id === 'art-category' && !document.getElementById('admin-img-input').files.length) {
+          if (id === 'art-category' && !document.getElementById('admin-img-input').files.length && !editingArtworkImages) {
             currentAdminImageCanvas = null;
             initAdminPreviewCanvas();
           } else {
@@ -3622,6 +3650,7 @@
     // Foto-Uploads für Werke, Produkte & Workshops binden
     bindImageFileToCanvas('admin-img-input', (c) => {
       currentAdminImageCanvas = c;
+      adminImageDirty = true;
       updateAdminDitherPreview();
     });
     bindImageFileToCanvas('prod-img-input', (c) => {
@@ -3683,7 +3712,20 @@
 
       const ditherCanvas = document.getElementById('admin-dither-preview-canvas');
       const colorCanvas = document.getElementById('admin-color-preview-canvas');
-      const { ditherUrl, colorUrl } = await uploadImagePairToStorage('artworks', code, ditherCanvas, colorCanvas);
+      let ditherUrl;
+      let colorUrl;
+      let hdUrl = editingArtworkImages?.hdUrl || null;
+      if (isEditingArtwork && editingArtworkImages && !adminImageDirty && editingArtworkImages.ditherUrl && editingArtworkImages.colorUrl) {
+        ditherUrl = editingArtworkImages.ditherUrl;
+        colorUrl = editingArtworkImages.colorUrl;
+      } else {
+        const uploaded = await uploadImagePairToStorage('artworks', code, ditherCanvas, colorCanvas);
+        ditherUrl = uploaded.ditherUrl;
+        colorUrl = uploaded.colorUrl;
+        if (document.getElementById('admin-img-input').files.length) {
+          hdUrl = null;
+        }
+      }
 
       const materialSpec = document.getElementById('art-material-spec').value.trim();
       const framingVal = document.getElementById('art-framing').value.trim() || 'Ohne Rahmen';
@@ -3710,6 +3752,7 @@
         status: document.getElementById('art-status').value,
         image_dither_url: ditherUrl,
         image_color_url: colorUrl,
+        ...(hdUrl ? { image_hd_url: hdUrl } : {}),
         is_published: document.getElementById('art-published').checked
       };
 
@@ -3722,6 +3765,8 @@
         statusEl.textContent = `✓ Werk ${code} (${createdDate}) erfolgreich in Supabase gespeichert!`;
         statusEl.className = 'text-[11px] font-bold text-emerald-400';
         isEditingArtwork = false;
+        editingArtworkImages = null;
+        adminImageDirty = false;
         await loadAllSupabaseData();
         renderAdminTables();
       }
@@ -3738,12 +3783,18 @@
           <td class="py-1.5 px-2 text-neutral-400">${getCategoryMeta(a.category).name_de}</td>
           <td class="py-1.5 px-2 text-neutral-300">${getFramingDisplay(a)}</td>
           <td class="py-1.5 px-2 font-bold">${Number(a.price_chf).toFixed(2)} CHF</td>
-          <td class="py-1.5 px-2">
+          <td class="py-1.5 px-2 space-x-1">
+            <span class="px-1.5 py-0.5 border ${a.is_published ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
+              ${a.is_published ? 'LIVE' : 'ENTWURF'}
+            </span>
             <span class="px-1.5 py-0.5 border ${a.status === 'sold' ? 'border-red-600 text-red-300' : 'border-emerald-600 text-emerald-300'} text-[10px]">
               ${a.status.toUpperCase()}
             </span>
           </td>
           <td class="py-1.5 px-2 flex flex-wrap gap-1">
+            <button type="button" data-toggle-publish="${a.artwork_code}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
+              ${a.is_published ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
+            </button>
             <button type="button" data-edit-art="${a.artwork_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
             <button type="button" data-toggle-sold="${a.artwork_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
               ${a.status === 'sold' ? 'AUF VERFÜGBAR' : 'ALS VERKAUFT'}
@@ -3754,11 +3805,40 @@
         </tr>
       `).join('');
 
+      tbody.querySelectorAll('[data-toggle-publish]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-toggle-publish');
+          const art = state.artworks.find(x => x.artwork_code === code);
+          if (!art) return;
+          const nextPub = !Boolean(art.is_published);
+          const statusEl = document.getElementById('admin-save-status');
+          const { error } = await supabaseClient.from('artworks').update({ is_published: nextPub }).eq('artwork_code', code);
+          if (error) {
+            statusEl.textContent = `Fehler beim Umschalten von ${code}: ${error.message}`;
+            statusEl.className = 'text-[11px] font-bold text-red-400';
+          } else {
+            statusEl.textContent = nextPub ? `✓ ${code} ist jetzt LIVE auf der Rolle!` : `✓ ${code} wurde als ENTWURF versteckt.`;
+            statusEl.className = 'text-[11px] font-bold text-emerald-400';
+            await loadAllSupabaseData();
+            renderAdminTables();
+            renderReceiptFeed();
+          }
+        });
+      });
+
       tbody.querySelectorAll('[data-edit-art]').forEach(btn => {
         btn.addEventListener('click', () => {
           const art = state.artworks.find(x => x.artwork_code === btn.getAttribute('data-edit-art'));
           if (!art) return;
           isEditingArtwork = true;
+          adminImageDirty = false;
+          editingArtworkImages = {
+            ditherUrl: art.image_dither_url || null,
+            colorUrl: art.image_color_url || null,
+            hdUrl: art.image_hd_url || null
+          };
+          const fileInput = document.getElementById('admin-img-input');
+          if (fileInput) fileInput.value = '';
           document.getElementById('art-code').value = art.artwork_code;
           document.getElementById('art-created-date').value = getArtworkDate(art);
           document.getElementById('art-category').value = art.category;
@@ -3774,8 +3854,18 @@
           document.getElementById('art-ed-size').value = art.edition_size || 1;
           document.getElementById('art-ed-rem').value = art.edition_remaining ?? 1;
           document.getElementById('art-desc-de').value = art.description_de || '';
-          currentAdminImageCanvas = renderProceduralColorCanvas(art, 400, 400);
-          updateAdminDitherPreview();
+          document.getElementById('art-published').checked = Boolean(art.is_published);
+          loadExternalImageToCanvas(
+            art.image_color_url || art.image_dither_url,
+            (canvas) => {
+              currentAdminImageCanvas = canvas;
+              updateAdminDitherPreview();
+            },
+            () => {
+              currentAdminImageCanvas = renderProceduralColorCanvas(art, 400, 400);
+              updateAdminDitherPreview();
+            }
+          );
         });
       });
 
@@ -4086,6 +4176,8 @@
 
     document.getElementById('btn-reset-artwork-form').addEventListener('click', () => {
       isEditingArtwork = false;
+      editingArtworkImages = null;
+      adminImageDirty = false;
       document.getElementById('form-admin-artwork').reset();
       document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
       currentAdminImageCanvas = null;
