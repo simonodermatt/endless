@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>amZeichnen.ch — KALLAX & Möbel-Folien Zuschnitt-Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -75,6 +76,21 @@
       <!-- 1. BILD LADEN -->
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3">
         <div class="text-xs font-bold text-device-accent tracking-wider">1. KUNSTWERK / BILD WÄHLEN</div>
+
+        <!-- Direkt aus Supabase laden -->
+        <div class="space-y-1.5 pb-2 border-b border-neutral-800">
+          <label class="block text-[10px] text-neutral-400">AUS SUPABASE-ARCHIV LADEN:</label>
+          <div class="flex gap-1.5">
+            <select id="supabase-art-select" class="flex-1 px-2 py-1.5 bg-neutral-950 border border-neutral-700 text-white text-[11px] truncate">
+              <option value="">Lade Werke aus Supabase...</option>
+            </select>
+            <button type="button" id="btn-load-supabase-art" class="px-2.5 py-1.5 bg-neutral-800 hover:bg-device-accent text-white font-bold text-[11px] border border-neutral-600">
+              LADEN
+            </button>
+          </div>
+          <div id="supabase-load-status" class="text-[10px] text-neutral-400"></div>
+        </div>
+
         <label id="drop-zone" class="block border-2 border-dashed border-neutral-600 hover:border-device-accent p-4 text-center cursor-pointer bg-neutral-950/60 transition-colors">
           <div class="text-xs font-bold text-white">📷 Bild hierher ziehen oder klicken</div>
           <div class="text-[10px] text-neutral-400 mt-1">JPG, PNG, WebP (hochauflösend empfohlen)</div>
@@ -197,6 +213,9 @@
         </label>
         <button id="btn-export-png" type="button" class="w-full py-2.5 px-3 bg-device-accent hover:bg-orange-600 text-white font-bold text-xs transition-colors">
           ⬇ DRUCK-BOGEN HERUNTERLADEN (PNG)
+        </button>
+        <button id="btn-export-pdf" type="button" class="w-full py-2.5 px-3 bg-fuchsia-700 hover:bg-fuchsia-600 text-white font-bold text-xs transition-colors border border-fuchsia-400/40">
+          🖨️ CUTCONTOUR.PDF FÜR DRUCKEREI (VEKTOR + BILD)
         </button>
         <button id="btn-export-svg" type="button" class="w-full py-2 px-3 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 font-bold text-xs transition-colors">
           ✂ PLOTTER-SCHNITTPFAD HERUNTERLADEN (SVG)
@@ -658,7 +677,7 @@
       }
     }
 
-    function renderNestingCanvas(cfg, placed, sheetW, sheetH, pxPerMm, targetCanvasOrId) {
+    function renderNestingCanvas(cfg, placed, sheetW, sheetH, pxPerMm, targetCanvasOrId, forceHideMarks = false) {
       const canvas = typeof targetCanvasOrId === 'string'
         ? document.getElementById(targetCanvasOrId)
         : targetCanvasOrId;
@@ -694,7 +713,7 @@
         ctx.drawImage(mapped, srcX, srcY, srcW, srcH, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
-        const showMarks = document.getElementById('chk-print-marks').checked;
+        const showMarks = !forceHideMarks && document.getElementById('chk-print-marks').checked;
         if (showMarks) {
           // Exakte Schneid- / Plotterlinie (Magenta)
           ctx.strokeStyle = '#d946ef';
@@ -721,6 +740,110 @@
       const link = document.createElement('a');
       link.download = `kallax-folien-druckbogen-${app.sheetW}x${app.sheetH}mm.png`;
       link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Export 1b: Direktes CutContour.PDF (Druckbild + echte Spot-Color /CutContour Vektorpfade in mm)
+    function buildCutContourPdf(jpegDataUrl, imgPxW, imgPxH, sheetWmm, sheetHmm, placed, bleedMm) {
+      const PT_PER_MM = 72 / 25.4;
+      const pageW = (sheetWmm * PT_PER_MM).toFixed(3);
+      const pageH = (sheetHmm * PT_PER_MM).toFixed(3);
+
+      // JPEG Base64 -> Uint8Array
+      const b64 = jpegDataUrl.split(',')[1];
+      const binStr = atob(b64);
+      const jpegBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) jpegBytes[i] = binStr.charCodeAt(i);
+
+      // Vektor-Schnittpfade in PDF-Koordinaten (Ursprung unten links!)
+      const cutOps = [
+        'q',
+        `${pageW} 0 0 ${pageH} 0 0 cm`,
+        '/Im1 Do',
+        'Q',
+        'q',
+        '/CS_Cut CS',
+        '1 SCN',
+        '0.35 w'
+      ];
+      placed.forEach(p => {
+        const xPt = ((p.sheetX + bleedMm) * PT_PER_MM).toFixed(3);
+        const yBottomMm = sheetHmm - (p.sheetY + bleedMm + p.cutH);
+        const yPt = (yBottomMm * PT_PER_MM).toFixed(3);
+        const wPt = (p.cutW * PT_PER_MM).toFixed(3);
+        const hPt = (p.cutH * PT_PER_MM).toFixed(3);
+        cutOps.push(`${xPt} ${yPt} ${wPt} ${hPt} re S`);
+      });
+      cutOps.push('Q');
+      const contentStream = cutOps.join('\n');
+
+      const enc = new TextEncoder();
+      const parts = [];
+      const offsets = [0];
+      let byteLen = 0;
+
+      function pushBytes(u8) {
+        parts.push(u8);
+        byteLen += u8.length;
+      }
+      function pushStr(s) {
+        pushBytes(enc.encode(s));
+      }
+
+      pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+
+      // Obj 1: Catalog
+      offsets.push(byteLen);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      // Obj 2: Pages
+      offsets.push(byteLen);
+      pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+      // Obj 3: Page (inkl. /CutContour Separation Spot Color)
+      offsets.push(byteLen);
+      pushStr(
+        `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+        `/Resources << /XObject << /Im1 4 0 R >> /ColorSpace << /CS_Cut [/Separation /CutContour /DeviceCMYK << /FunctionType 2 /Domain [0 1] /Range [0 1 0 1 0 1 0 1] /C0 [0 0 0 0] /C1 [0 1 0 0] /N 1 >>] >> >> ` +
+        `/Contents 5 0 R >>\nendobj\n`
+      );
+
+      // Obj 4: JPEG Image XObject
+      offsets.push(byteLen);
+      pushStr(
+        `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgPxW} /Height ${imgPxH} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+      );
+      pushBytes(jpegBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      // Obj 5: Content Stream
+      const contentBytes = enc.encode(contentStream);
+      offsets.push(byteLen);
+      pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+      pushBytes(contentBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      const xrefStart = byteLen;
+      pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    document.getElementById('btn-export-pdf').addEventListener('click', () => {
+      const cfg = getConfig();
+      const exportCanvas = document.createElement('canvas');
+      // Sauberes Druckbild ohne aufgedruckte Pink-Linien (da /CutContour als Vektorpfad obenauf liegt)
+      renderNestingCanvas(cfg, app.placed, app.sheetW, app.sheetH, 3.0, exportCanvas, true);
+      const jpegUrl = exportCanvas.toDataURL('image/jpeg', 0.94);
+      const pdfBlob = buildCutContourPdf(jpegUrl, exportCanvas.width, exportCanvas.height, app.sheetW, app.sheetH, app.placed, cfg.bleed);
+      const link = document.createElement('a');
+      link.download = `kallax-CutContour-${app.sheetW}x${app.sheetH}mm.pdf`;
+      link.href = URL.createObjectURL(pdfBlob);
       link.click();
     });
 
@@ -937,6 +1060,69 @@ ${rects}
       }
     });
 
+    // Supabase-Verbindung: Werke direkt aus public.artworks laden
+    const SUPABASE_URL = 'https://ewnwdmhyiwununfwukko.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_F3GwkNPvWDwH6IYXIkZM6g_8PHuX4vI';
+    let supabaseArtworks = [];
+
+    async function loadArtworksFromSupabase() {
+      const sel = document.getElementById('supabase-art-select');
+      const statusEl = document.getElementById('supabase-load-status');
+      if (!window.supabase) {
+        sel.innerHTML = '<option value="">Supabase SDK nicht geladen</option>';
+        return;
+      }
+      try {
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data, error } = await client
+          .from('artworks')
+          .select('artwork_code, title_de, image_color_url, image_hd_url')
+          .order('created_date', { ascending: false });
+
+        if (error) throw error;
+        supabaseArtworks = (data || []).filter(a => a.image_hd_url || a.image_color_url);
+
+        if (supabaseArtworks.length === 0) {
+          sel.innerHTML = '<option value="">Keine Werke mit Farbfoto gefunden</option>';
+          return;
+        }
+
+        sel.innerHTML = supabaseArtworks.map(a =>
+          `<option value="${a.artwork_code}">${a.artwork_code} — ${a.title_de}</option>`
+        ).join('');
+        statusEl.textContent = `✓ ${supabaseArtworks.length} Werke aus Supabase bereit.`;
+      } catch (err) {
+        sel.innerHTML = '<option value="">Supabase nicht erreichbar</option>';
+        statusEl.textContent = `Hinweis: ${err.message}`;
+      }
+    }
+
+    document.getElementById('btn-load-supabase-art').addEventListener('click', () => {
+      const code = document.getElementById('supabase-art-select').value;
+      const art = supabaseArtworks.find(a => a.artwork_code === code);
+      const statusEl = document.getElementById('supabase-load-status');
+      if (!art) return;
+
+      const url = art.image_hd_url || art.image_color_url;
+      const fullUrl = url.startsWith('/') ? `${SUPABASE_URL}${url}` : url;
+      statusEl.textContent = `Lade ${art.artwork_code}...`;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        app.img = img;
+        app.offsetX = 0;
+        app.offsetY = 0;
+        updateAll();
+        statusEl.textContent = `✓ ${art.artwork_code} (${img.width}×${img.height}px) geladen!`;
+      };
+      img.onerror = () => {
+        statusEl.textContent = `Fehler beim Laden von ${art.artwork_code} (Bild-URL prüfen).`;
+      };
+      img.src = fullUrl;
+    });
+
+    loadArtworksFromSupabase();
     updateAll();
   </script>
 </body>

@@ -1135,8 +1135,9 @@
                       <option value="cyanotype_kit">Cyanotypie-Set</option>
                       <option value="zine">Gedrucktes Zine</option>
                       <option value="postcard_set">Postkarten-Set</option>
-                      <option value="merch_tool">Atelier-Zubehör</option>
+                      <option value="merch_tool">Atelier-Zubehör / KALLAX Folien-Kit</option>
                     </select>
+                    <div class="text-[9px] text-neutral-500 mt-0.5">Tipp: SKU mit <code>KALLAX-</code> oder <code>FOLIE-</code> aktiviert den Türen/Boxen-Konfigurator für Kunden.</div>
                   </div>
                   <div>
                     <label class="block text-[10px] text-neutral-400">PREIS (CHF) *</label>
@@ -1898,6 +1899,7 @@
       workshops: [],
       exhibitions: [],
       profile: { ...FALLBACK_PROFILE },
+      kallaxConfigs: {},
       cart: [],
       currentUser: null,
       isAdmin: false,
@@ -2589,13 +2591,100 @@
       `;
     }
 
+    function isKallaxFoilProduct(prod) {
+      const sku = (prod.sku || '').toUpperCase();
+      return prod.product_type === 'kallax_foil_kit' || sku.startsWith('KALLAX-') || sku.startsWith('FOLIE-');
+    }
+
+    function getKallaxConfigForSku(prod) {
+      const sku = prod.sku;
+      if (!state.kallaxConfigs[sku]) {
+        const upper = `${sku} ${prod.title_de || ''}`.toUpperCase();
+        let size = '4x4';
+        if (upper.includes('2X2')) size = '2x2';
+        else if (upper.includes('2X4')) size = '2x4';
+        else if (upper.includes('4X2')) size = '4x2';
+        else if (upper.includes('1X4')) size = '1x4';
+        state.kallaxConfigs[sku] = { size, cells: {} };
+      }
+      return state.kallaxConfigs[sku];
+    }
+
+    function renderKallaxMiniConfigurator(prod) {
+      const cfg = getKallaxConfigForSku(prod);
+      const [cols, rows] = cfg.size.split('x').map(Number);
+      const extraPricePerInsert = 15;
+      const selectedEntries = Object.entries(cfg.cells).filter(([, v]) => v === 'door' || v === 'box');
+      const extraTotal = selectedEntries.length * extraPricePerInsert;
+      const finalPrice = Number(prod.price_chf) + extraTotal;
+
+      let gridHtml = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const key = `${r}-${c}`;
+          const val = cfg.cells[key] || 'open';
+          const label = val === 'door' ? 'TÜRE' : (val === 'box' ? 'BOX' : 'OFFEN');
+          const cls = val === 'door'
+            ? 'bg-sky-900 text-sky-100 border-sky-400 font-bold'
+            : (val === 'box'
+              ? 'bg-amber-700 text-amber-100 border-amber-300 font-bold'
+              : 'bg-white/60 text-neutral-500 border-thermal-ink/40 hover:bg-white');
+          gridHtml += `
+            <button type="button"
+              class="kallax-cell-btn px-1 py-2 border text-[9px] font-mono transition-colors ${cls}"
+              data-kallax-sku="${prod.sku}"
+              data-cell-key="${key}">
+              R${r + 1}C${c + 1}<br>${label}
+            </button>
+          `;
+        }
+      }
+
+      const summaryText = selectedEntries.length > 0
+        ? selectedEntries.map(([k, v]) => {
+            const [rr, cc] = k.split('-').map(Number);
+            return `${v === 'door' ? 'TUER' : 'BOX'}-R${rr + 1}C${cc + 1}`;
+          }).join(', ')
+        : 'Nur Stege (keine Türen/Boxen gewählt)';
+
+      return {
+        finalPrice,
+        html: `
+          <div class="mt-2.5 p-2.5 border border-thermal-ink bg-black/[0.03] font-mono text-[10px] space-y-2" data-kallax-box="${prod.sku}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold">KALLAX TÜREN / BOXEN KONFIGURATOR:</span>
+              <select class="kallax-size-select px-1.5 py-0.5 bg-thermal-paper border border-thermal-ink font-bold text-[10px]" data-kallax-sku="${prod.sku}">
+                <option value="2x2" ${cfg.size === '2x2' ? 'selected' : ''}>KALLAX 2×2</option>
+                <option value="2x4" ${cfg.size === '2x4' ? 'selected' : ''}>KALLAX 2×4</option>
+                <option value="4x2" ${cfg.size === '4x2' ? 'selected' : ''}>KALLAX 4×2</option>
+                <option value="4x4" ${cfg.size === '4x4' ? 'selected' : ''}>KALLAX 4×4</option>
+                <option value="1x4" ${cfg.size === '1x4' ? 'selected' : ''}>KALLAX 1×4</option>
+              </select>
+            </div>
+            <div class="text-[9px] text-thermal-faded">
+              Klicke auf die Fächer, in denen du eine Türe oder Box hast (+15.00 CHF pro Einsatz-Sticker):
+            </div>
+            <div class="grid gap-1" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+              ${gridHtml}
+            </div>
+            <div class="text-[9px] pt-1 border-t border-dotted border-thermal-ink/40">
+              <b>AUSWAHL:</b> ${summaryText}
+            </div>
+          </div>
+        `
+      };
+    }
+
     function renderProductReceiptCard(prod) {
       const title = state.lang === 'en' ? (prod.title_en || prod.title_de) : prod.title_de;
       const visuals = getVisualPairForItem(prod);
       const contentsHtml = (prod.contents_list || []).map(c => `<li>• ${c}</li>`).join('');
+      const isKallax = isKallaxFoilProduct(prod);
+      const kallaxUi = isKallax ? renderKallaxMiniConfigurator(prod) : null;
+      const displayPrice = kallaxUi ? kallaxUi.finalPrice : Number(prod.price_chf);
 
       return `
-        <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50">
+        <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50" data-product-card="${prod.sku}">
           <div class="flex items-center justify-between text-[10px] font-mono border-b border-thermal-ink pb-1.5">
             <span class="font-bold">SKU: ${prod.sku} // HARDWARE & EDITION</span>
             <span class="px-1.5 py-0.5 bg-amber-400/30 border border-thermal-ink font-bold">
@@ -2621,9 +2710,11 @@
             </div>
           </div>
 
+          ${kallaxUi ? kallaxUi.html : ''}
+
           <div class="mt-2 pt-2 border-t border-thermal-ink flex items-center justify-between font-mono">
             <div>
-              <span class="text-sm font-bold">${Number(prod.price_chf).toFixed(2)} CHF</span>
+              <span class="text-sm font-bold" data-prod-price-for="${prod.sku}">${displayPrice.toFixed(2)} CHF</span>
               <span class="text-[10px] text-thermal-faded block">Mass: ${prod.dimensions_mm || 'Standard'}</span>
             </div>
             <button type="button"
@@ -2977,6 +3068,31 @@
         });
       });
 
+      // 4. KALLAX Türen/Boxen-Konfigurator auf Produktkarten
+      container.querySelectorAll('.kallax-size-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          sound.playClick();
+          const sku = sel.getAttribute('data-kallax-sku');
+          state.kallaxConfigs[sku] = { size: sel.value, cells: {} };
+          renderReceiptFeed(false);
+        });
+      });
+
+      container.querySelectorAll('.kallax-cell-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sound.playClick();
+          const sku = btn.getAttribute('data-kallax-sku');
+          const key = btn.getAttribute('data-cell-key');
+          const cfg = state.kallaxConfigs[sku] || { size: '4x4', cells: {} };
+          const cur = cfg.cells[key] || 'open';
+          const next = cur === 'open' ? 'door' : (cur === 'door' ? 'box' : 'open');
+          if (next === 'open') delete cfg.cells[key];
+          else cfg.cells[key] = next;
+          state.kallaxConfigs[sku] = cfg;
+          renderReceiptFeed(false);
+        });
+      });
+
       const resetBtn = document.getElementById('btn-reset-all-filters');
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
@@ -3011,11 +3127,29 @@
       } else if (type === 'product') {
         const prod = state.products.find(p => p.sku === code);
         if (!prod) return;
+        let finalTitle = prod.title_de;
+        let finalPrice = Number(prod.price_chf);
+        let finalCode = prod.sku;
+
+        if (isKallaxFoilProduct(prod)) {
+          const cfg = getKallaxConfigForSku(prod);
+          const entries = Object.entries(cfg.cells).filter(([, v]) => v === 'door' || v === 'box');
+          finalPrice += entries.length * 15;
+          const posStr = entries.length > 0
+            ? entries.map(([k, v]) => {
+                const [rr, cc] = k.split('-').map(Number);
+                return `${v === 'door' ? 'TUER' : 'BOX'}-R${rr + 1}C${cc + 1}`;
+              }).join(', ')
+            : 'Nur Stege';
+          finalTitle = `${prod.title_de} [KALLAX ${cfg.size.toUpperCase()} • ${posStr}]`;
+          finalCode = `${prod.sku}-${cfg.size.toUpperCase()}-${entries.length}E`;
+        }
+
         itemObj = {
-          code: prod.sku,
-          title: prod.title_de,
+          code: finalCode,
+          title: finalTitle,
           typeLabel: 'DIY-KIT/ZINE',
-          price: Number(prod.price_chf),
+          price: finalPrice,
           unique: false
         };
       } else if (type === 'workshop') {
