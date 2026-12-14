@@ -148,11 +148,23 @@
 
       <!-- 3. DRUCK- & ZUSCHNITT-EINSTELLUNGEN -->
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3 text-xs">
-        <div class="text-xs font-bold text-device-accent tracking-wider">3. DRUCKBOGEN & BESCHNITT</div>
+        <div class="text-xs font-bold text-device-accent tracking-wider">3. DRUCKER-BREITE & BESCHNITT</div>
+        <div>
+          <label class="block text-[10px] text-neutral-400">DRUCKER / ROLLENBREITE (DRUCKT IN DIE HÖHE):</label>
+          <select id="printer-preset" class="w-full px-2 py-1.5 bg-neutral-950 border border-neutral-700 text-white font-bold">
+            <option value="841" selected>A0 Rollenbreite (841 mm)</option>
+            <option value="594">A1 Rollenbreite (594 mm)</option>
+            <option value="600">Plotter 60 cm (600 mm)</option>
+            <option value="1000">Plotter 100 cm (1000 mm)</option>
+            <option value="1200">Grossformat 120 cm (1200 mm)</option>
+            <option value="297">A3 Breite (297 mm)</option>
+            <option value="custom">Eigene Breite (mm)...</option>
+          </select>
+        </div>
         <div class="grid grid-cols-2 gap-2 text-[11px]">
           <div>
-            <label class="block text-neutral-400">ROLLENBREITE (mm):</label>
-            <input type="number" id="cfg-sheet-w" value="1000" min="210" max="2000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+            <label class="block text-neutral-400">DRUCKBREITE (mm):</label>
+            <input type="number" id="cfg-sheet-w" value="841" min="210" max="2000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
             <label class="block text-neutral-400">BESCHNITT / BLEED (mm):</label>
@@ -387,12 +399,23 @@
       return strips;
     }
 
-    // Verschachtelt alle Streifen platzsparend auf dem Druckbogen (mm)
+    // Verschachtelt alle Streifen platzsparend auf der Drucker-Rollenbreite (mm)
+    // Zu lange Streifen (> Rollenbreite) werden automatisch hochkant (in die Höhe) gedreht!
     function nestStripsOnSheet(strips, cfg) {
       const { sheetW, bleed, gap } = cfg;
-      // Lange Streifen quer drehen (w > h), damit sie flach in Zeilen liegen
       const items = strips.map(s => {
-        const rot90 = s.h > s.w;
+        const longSide = Math.max(s.w, s.h);
+        const shortSide = Math.min(s.w, s.h);
+        const fitsHoriz = (longSide + 2 * bleed + 2 * gap) <= sheetW;
+
+        // Wenn der Streifen quer breiter als der Drucker ist -> hochkant (in der Höhe) platzieren!
+        let rot90;
+        if (fitsHoriz) {
+          rot90 = s.h > s.w; // quer legen (spart Rollenlänge)
+        } else {
+          rot90 = s.w > s.h; // hochkant drehen, damit er in die Druckerbreite (z.B. A0 = 841mm) passt!
+        }
+
         const cutW = rot90 ? s.h : s.w;
         const cutH = rot90 ? s.w : s.h;
         return {
@@ -409,11 +432,12 @@
       items.sort((a, b) => b.boxH - a.boxH || b.boxW - a.boxW);
 
       const placed = [];
-      const labelMarginMm = 7; // Platz im weissen Zwischenraum über jedem Streifen (ausserhalb des Bildes!)
+      const labelMarginMm = 8; // Platz im weissen Zwischenraum über jedem Streifen
       const rowGap = Math.max(gap, labelMarginMm);
       let curX = gap;
       let curY = rowGap;
       let rowH = 0;
+      let maxUsedX = sheetW;
 
       for (const it of items) {
         if (curX + it.boxW + gap > sheetW && curX > gap) {
@@ -427,11 +451,12 @@
           sheetY: curY
         });
         curX += it.boxW + gap;
+        maxUsedX = Math.max(maxUsedX, curX);
         rowH = Math.max(rowH, it.boxH);
       }
 
       const sheetH = Math.ceil(curY + rowH + gap);
-      return { placed, sheetW: Math.max(sheetW, Math.ceil(curX)), sheetH };
+      return { placed, sheetW: Math.ceil(maxUsedX), sheetH };
     }
 
     // Erzeugt ein hochauflösendes Canvas des Kunstwerks exakt auf die Möbelgrösse gemappt
@@ -720,6 +745,13 @@ ${rects}
       document.getElementById('cfg-cell-w').value = p.cellW;
       document.getElementById('cfg-cell-h').value = p.cellH;
       updateAll();
+    });
+
+    document.getElementById('printer-preset').addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') {
+        document.getElementById('cfg-sheet-w').value = e.target.value;
+        updateAll();
+      }
     });
 
     ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg', 'chk-print-marks'].forEach(id => {
