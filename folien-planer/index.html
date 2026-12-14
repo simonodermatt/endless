@@ -169,6 +169,10 @@
               <option value="modular">Modular (Handliche Stücke)</option>
             </select>
           </div>
+          <div class="col-span-2">
+            <label class="block text-neutral-400">TÜR / BOX RANDABZUG (mm pro Seite):</label>
+            <input type="number" id="cfg-insert-inset" value="2" min="0" max="20" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
         </div>
       </div>
 
@@ -193,14 +197,22 @@
       <!-- A. MÖBEL-VORSCHAU (INTERAKTIV) -->
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-bold">A. VORSCHAU AUF DEM MÖBEL (<span id="lbl-furniture-dims">1470 × 1470 mm</span>) — BILD ZIEHEN ZUM PLATZIEREN</div>
-          <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
-            <input type="checkbox" id="chk-ghost-bg" checked class="accent-orange-500">
-            <span>Restbild transparent anzeigen</span>
-          </label>
+          <div class="text-xs font-bold">A. VORSCHAU AUF DEM MÖBEL (<span id="lbl-furniture-dims">1470 × 1470 mm</span>)</div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" id="btn-clear-cells" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-600 text-[10px] font-bold">
+              ↺ FÄCHER LEEREN
+            </button>
+            <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+              <input type="checkbox" id="chk-ghost-bg" checked class="accent-orange-500">
+              <span>Restbild transparent anzeigen</span>
+            </label>
+          </div>
+        </div>
+        <div class="text-[11px] text-amber-300 font-bold">
+          💡 Klick auf ein Fach = <b>Offen → Türe → Box → Offen</b> (bekommt eigenen Sticker!) • Ziehen = Bild verschieben
         </div>
         <div class="w-full bg-[#15181d] border border-neutral-800 p-3 flex justify-center overflow-hidden">
-          <canvas id="preview-canvas" width="640" height="640" class="max-w-full max-h-[460px] cursor-move border border-neutral-700"></canvas>
+          <canvas id="preview-canvas" width="640" height="640" class="max-w-full max-h-[460px] cursor-pointer border border-neutral-700"></canvas>
         </div>
       </div>
 
@@ -243,6 +255,9 @@
       dragging: false,
       dragStartX: 0,
       dragStartY: 0,
+      downClientX: 0,
+      downClientY: 0,
+      cellStates: {}, // 'r-c' -> 'door' | 'box'
       strips: [],
       placed: [],
       sheetW: 1000,
@@ -288,11 +303,12 @@
       const bleed = Math.max(0, Number(document.getElementById('cfg-bleed').value) || 0);
       const gap = Math.max(2, Number(document.getElementById('cfg-gap').value) || 6);
       const splitMode = document.getElementById('cfg-split-mode').value;
+      const insertInset = Math.max(0, Number(document.getElementById('cfg-insert-inset').value) || 0);
 
       const totalW = 2 * outer + cols * cellW + (cols - 1) * inner;
       const totalH = 2 * outer + rows * cellH + (rows - 1) * inner;
 
-      return { cols, rows, outer, inner, cellW, cellH, totalW, totalH, sheetW, bleed, gap, splitMode };
+      return { cols, rows, outer, inner, cellW, cellH, totalW, totalH, sheetW, bleed, gap, splitMode, insertInset };
     }
 
     // Berechnet alle einzelnen Klebe-Streifen (ohne Überlappung an den Ecken!)
@@ -345,6 +361,22 @@
         for (let c = 0; c < cols; c++) {
           const hx = outer + c * (cellW + inner);
           strips.push({ id: `H${r}-${c + 1}`, x: hx, y: hy, w: cellW, h: inner });
+        }
+      }
+
+      // 5. Markierte Türen & Boxen als eigene Quadrat-Sticker hinzufügen
+      const inset = cfg.insertInset || 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const kind = app.cellStates[`${r}-${c}`];
+          if (kind === 'door' || kind === 'box') {
+            const cx = outer + c * (cellW + inner) + inset;
+            const cy = outer + r * (cellH + inner) + inset;
+            const cw = Math.max(20, cellW - 2 * inset);
+            const ch = Math.max(20, cellH - 2 * inset);
+            const label = kind === 'door' ? 'TUER' : 'BOX';
+            strips.push({ id: `${label}-R${r + 1}C${c + 1}`, x: cx, y: cy, w: cw, h: ch, kind });
+          }
         }
       }
 
@@ -473,17 +505,41 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      // Nur die aufgeklebten Stege in voller Deckkraft zeichnen
+      // Nur die aufgeklebten Stege sowie markierte Türen/Boxen in voller Deckkraft zeichnen
       strips.forEach(s => {
         const sx = s.x * pxPerMm;
         const sy = s.y * pxPerMm;
         const sw = s.w * pxPerMm;
         const sh = s.h * pxPerMm;
         ctx.drawImage(mapped, sx, sy, sw, sh, sx, sy, sw, sh);
-        ctx.strokeStyle = 'rgba(255, 92, 53, 0.85)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = s.kind === 'door' ? '#38bdf8' : (s.kind === 'box' ? '#facc15' : 'rgba(255, 92, 53, 0.85)');
+        ctx.lineWidth = s.kind ? 2 : 1;
         ctx.strokeRect(sx, sy, sw, sh);
+
+        if (s.kind) {
+          const badgeText = s.kind === 'door' ? 'TÜRE' : 'BOX';
+          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillRect(sx + 4, sy + 4, 42, 16);
+          ctx.fillStyle = s.kind === 'door' ? '#38bdf8' : '#facc15';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(badgeText, sx + 8, sy + 15);
+        }
       });
+
+      // Dezente Markierung in offenen Fächern, damit man sieht, dass man sie anklicken kann
+      for (let r = 0; r < cfg.rows; r++) {
+        for (let c = 0; c < cfg.cols; c++) {
+          if (!app.cellStates[`${r}-${c}`]) {
+            const cx = (cfg.outer + c * (cfg.cellW + cfg.inner)) * pxPerMm;
+            const cy = (cfg.outer + r * (cfg.cellH + cfg.inner)) * pxPerMm;
+            const cw = cfg.cellW * pxPerMm;
+            const ch = cfg.cellH * pxPerMm;
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText('+ TÜR/BOX', cx + cw / 2 - 28, cy + ch / 2 + 3);
+          }
+        }
+      }
     }
 
     function renderNestingCanvas(cfg, placed, sheetW, sheetH, pxPerMm, targetCanvasOrId) {
@@ -615,8 +671,13 @@ ${rects}
       updateAll();
     });
 
-    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'chk-ghost-bg'].forEach(id => {
+    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateAll);
+    });
+
+    document.getElementById('btn-clear-cells').addEventListener('click', () => {
+      app.cellStates = {};
+      updateAll();
     });
 
     document.getElementById('ctrl-scale').addEventListener('input', (e) => {
@@ -665,10 +726,12 @@ ${rects}
       loadFile(e.dataTransfer.files[0]);
     });
 
-    // Bild auf Vorschau-Canvas verschieben
+    // Bild auf Vorschau-Canvas verschieben ODER Fach (Türe/Box) per Klick umschalten
     const prevCanvas = document.getElementById('preview-canvas');
     prevCanvas.addEventListener('mousedown', (e) => {
       app.dragging = true;
+      app.downClientX = e.clientX;
+      app.downClientY = e.clientY;
       app.dragStartX = e.clientX - app.offsetX;
       app.dragStartY = e.clientY - app.offsetY;
     });
@@ -678,7 +741,33 @@ ${rects}
       app.offsetY = e.clientY - app.dragStartY;
       updateAll();
     });
-    window.addEventListener('mouseup', () => { app.dragging = false; });
+    window.addEventListener('mouseup', (e) => {
+      if (!app.dragging) return;
+      app.dragging = false;
+      const moveDist = Math.hypot(e.clientX - app.downClientX, e.clientY - app.downClientY);
+      if (moveDist < 5 && e.target === prevCanvas) {
+        const rect = prevCanvas.getBoundingClientRect();
+        const cfg = getConfig();
+        const mmX = ((e.clientX - rect.left) / rect.width) * cfg.totalW;
+        const mmY = ((e.clientY - rect.top) / rect.height) * cfg.totalH;
+
+        for (let r = 0; r < cfg.rows; r++) {
+          for (let c = 0; c < cfg.cols; c++) {
+            const cx = cfg.outer + c * (cfg.cellW + cfg.inner);
+            const cy = cfg.outer + r * (cfg.cellH + cfg.inner);
+            if (mmX >= cx && mmX <= cx + cfg.cellW && mmY >= cy && mmY <= cy + cfg.cellH) {
+              const key = `${r}-${c}`;
+              const cur = app.cellStates[key] || 'open';
+              const next = cur === 'open' ? 'door' : (cur === 'door' ? 'box' : 'open');
+              if (next === 'open') delete app.cellStates[key];
+              else app.cellStates[key] = next;
+              updateAll();
+              return;
+            }
+          }
+        }
+      }
+    });
 
     updateAll();
   </script>
