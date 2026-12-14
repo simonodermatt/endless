@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>amZeichnen.ch — KALLAX & Möbel-Folien Zuschnitt-Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            screen: ['"VT323"', 'monospace']
+          },
+          colors: {
+            device: {
+              shell: '#d6d7d2',
+              shellDark: '#b8b9b2',
+              accent: '#ff5c35',
+              lcd: '#1b221d',
+              lcdText: '#62d681'
+            },
+            thermal: {
+              paper: '#F4F4F0',
+              ink: '#141414'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .workbench-bg {
+      background-color: #0d0f12;
+      background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    canvas {
+      image-rendering: auto;
+    }
+  </style>
+</head>
+<body class="min-h-full workbench-bg text-neutral-100 font-mono flex flex-col">
+
+  <!-- HARDWARE HEADER -->
+  <header class="w-full bg-device-shell text-neutral-900 border-b-4 border-device-shellDark px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a href="../" class="px-2.5 py-1 bg-neutral-900 text-white text-xs font-bold hover:bg-device-accent transition-colors">← ZURÜCK ZU AMZEICHNEN.CH</a>
+      <div>
+        <div class="text-[10px] font-bold tracking-widest text-neutral-600">ATELIER LAB TOOL // FOLIEN-NESTING</div>
+        <h1 class="text-sm sm:text-base font-bold">KALLAX & MÖBEL-FOLIEN ZUSCHNITT-STUDIO</h1>
+      </div>
+    </div>
+
+    <!-- OLED ERSPARNIS-ANZEIGE -->
+    <div class="bg-device-lcd px-3.5 py-1.5 rounded border-2 border-neutral-700 font-screen text-device-lcdText text-sm sm:text-base tracking-wider flex items-center gap-3">
+      <span>VOLLFLÄCHE: <b id="lcd-full-area">0.00 m²</b></span>
+      <span class="text-neutral-600">|</span>
+      <span>ZUSCHNITT: <b id="lcd-cut-area">0.00 m²</b></span>
+      <span class="text-neutral-600">|</span>
+      <span class="text-amber-300">ERSPARNIS: <b id="lcd-savings">0%</b></span>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LINKE SPALTE: KONFIGURATION & BILD-UPLOAD (4 Spalten) -->
+    <section class="lg:col-span-4 space-y-4">
+
+      <!-- 1. BILD LADEN -->
+      <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3">
+        <div class="text-xs font-bold text-device-accent tracking-wider">1. KUNSTWERK / BILD WÄHLEN</div>
+        <label id="drop-zone" class="block border-2 border-dashed border-neutral-600 hover:border-device-accent p-4 text-center cursor-pointer bg-neutral-950/60 transition-colors">
+          <div class="text-xs font-bold text-white">📷 Bild hierher ziehen oder klicken</div>
+          <div class="text-[10px] text-neutral-400 mt-1">JPG, PNG, WebP (hochauflösend empfohlen)</div>
+          <input type="file" id="img-input" accept="image/*" class="hidden">
+        </label>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <label class="block text-neutral-400">ZOOM (<span id="lbl-scale">100%</span>):</label>
+            <input type="range" id="ctrl-scale" min="30" max="250" value="100" class="w-full accent-orange-500">
+          </div>
+          <div>
+            <label class="block text-neutral-400">DREHUNG:</label>
+            <select id="ctrl-rotate" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+              <option value="0">0° (Normal)</option>
+              <option value="90">90°</option>
+              <option value="180">180°</option>
+              <option value="270">270°</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-neutral-400">
+          <span>Tipp: Bild direkt im Vorschau-Raster verschieben!</span>
+          <button type="button" id="btn-center-img" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">ZENTRIEREN</button>
+        </div>
+      </div>
+
+      <!-- 2. MÖBEL-TEMPLATE (IKEA KALLAX / CUSTOM) -->
+      <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3 text-xs">
+        <div class="text-xs font-bold text-device-accent tracking-wider">2. MÖBEL-GEOMETRIE (IN MM)</div>
+        <div>
+          <label class="block text-[10px] text-neutral-400">IKEA KALLAX VORLAGE:</label>
+          <select id="furniture-preset" class="w-full px-2 py-1.5 bg-neutral-950 border border-neutral-700 text-white font-bold">
+            <option value="kallax_4x4">KALLAX 4×4 (1470 × 1470 mm)</option>
+            <option value="kallax_2x4">KALLAX 2×4 (770 × 1470 mm)</option>
+            <option value="kallax_4x2">KALLAX 4×2 liegend (1470 × 770 mm)</option>
+            <option value="kallax_2x2">KALLAX 2×2 (770 × 770 mm)</option>
+            <option value="kallax_1x4">KALLAX 1×4 (420 × 1470 mm)</option>
+            <option value="kallax_5x5">KALLAX 5×5 (1820 × 1820 mm)</option>
+            <option value="custom">Eigene Masse eingeben...</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <label class="block text-neutral-400">SPALTEN (FÄCHER):</label>
+            <input type="number" id="cfg-cols" value="4" min="1" max="10" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">ZEILEN (FÄCHER):</label>
+            <input type="number" id="cfg-rows" value="4" min="1" max="10" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">AUSSENRAHMEN (mm):</label>
+            <input type="number" id="cfg-outer" value="37" min="5" max="100" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">INNENSTEG (mm):</label>
+            <input type="number" id="cfg-inner" value="16" min="5" max="100" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">FACHBREITE (mm):</label>
+            <input type="number" id="cfg-cell-w" value="335" min="50" max="1000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">FACHHÖHE (mm):</label>
+            <input type="number" id="cfg-cell-h" value="335" min="50" max="1000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. DRUCK- & ZUSCHNITT-EINSTELLUNGEN -->
+      <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3 text-xs">
+        <div class="text-xs font-bold text-device-accent tracking-wider">3. DRUCKBOGEN & BESCHNITT</div>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <label class="block text-neutral-400">ROLLENBREITE (mm):</label>
+            <input type="number" id="cfg-sheet-w" value="1000" min="210" max="2000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">BESCHNITT / BLEED (mm):</label>
+            <input type="number" id="cfg-bleed" value="2" min="0" max="15" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">ABSTAND / GAP (mm):</label>
+            <input type="number" id="cfg-gap" value="6" min="2" max="30" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div>
+            <label class="block text-neutral-400">STEG-MODUS:</label>
+            <select id="cfg-split-mode" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+              <option value="long">Durchgehend (Wenig Nähte)</option>
+              <option value="modular">Modular (Handliche Stücke)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. EXPORT BUTTONS -->
+      <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-2 text-xs">
+        <div class="text-xs font-bold text-device-accent tracking-wider">4. ZUSCHNITT EXPORTIEREN</div>
+        <button id="btn-export-png" type="button" class="w-full py-2.5 px-3 bg-device-accent hover:bg-orange-600 text-white font-bold text-xs transition-colors">
+          ⬇ DRUCK-BOGEN HERUNTERLADEN (PNG)
+        </button>
+        <button id="btn-export-svg" type="button" class="w-full py-2 px-3 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 font-bold text-xs transition-colors">
+          ✂ PLOTTER-SCHNITTPFAD HERUNTERLADEN (SVG)
+        </button>
+        <button id="btn-export-plan" type="button" class="w-full py-2 px-3 bg-thermal-paper hover:bg-white text-thermal-ink font-bold text-xs transition-colors">
+          🧾 MONTAGE-PLAN HERUNTERLADEN (PNG)
+        </button>
+      </div>
+    </section>
+
+    <!-- RECHTE SPALTE: VORSCHAU & OPTIMIERTER SAMMEL-BOGEN (8 Spalten) -->
+    <section class="lg:col-span-8 space-y-5">
+
+      <!-- A. MÖBEL-VORSCHAU (INTERAKTIV) -->
+      <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold">A. VORSCHAU AUF DEM MÖBEL (<span id="lbl-furniture-dims">1470 × 1470 mm</span>) — BILD ZIEHEN ZUM PLATZIEREN</div>
+          <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+            <input type="checkbox" id="chk-ghost-bg" checked class="accent-orange-500">
+            <span>Restbild transparent anzeigen</span>
+          </label>
+        </div>
+        <div class="w-full bg-[#15181d] border border-neutral-800 p-3 flex justify-center overflow-hidden">
+          <canvas id="preview-canvas" width="640" height="640" class="max-w-full max-h-[460px] cursor-move border border-neutral-700"></canvas>
+        </div>
+      </div>
+
+      <!-- B. OPTIMIERTER DRUCK- & ZUSCHNITT-BOGEN (NESTING) -->
+      <div class="bg-thermal-paper text-thermal-ink border-2 border-neutral-800 p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-thermal-ink pb-1.5">
+          <div class="text-xs font-bold">B. OPTIMIERTER FOLIEN-SAMMELBOGEN (NUR DIE GEKLEBTEN STEGE)</div>
+          <div id="lbl-sheet-size" class="text-xs font-bold bg-neutral-900 text-white px-2 py-0.5">
+            BOGEN: 1000 × 0 mm
+          </div>
+        </div>
+        <div class="text-[11px] text-neutral-600">
+          Alle Steg-Streifen werden automatisch eng verschachtelt (inkl. Beschnitt & Beschriftung). Die <span class="text-fuchsia-700 font-bold">pinke Linie</span> ist die exakte Schneid- / Plotterkante.
+        </div>
+        <div class="w-full bg-white border border-neutral-400 p-2 overflow-auto max-h-[500px]">
+          <canvas id="nesting-canvas" class="max-w-full h-auto block mx-auto"></canvas>
+        </div>
+        <div id="strip-legend" class="text-[10px] font-mono text-neutral-700 pt-1 border-t border-dotted border-neutral-400"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      kallax_4x4: { cols: 4, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
+      kallax_2x4: { cols: 2, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
+      kallax_4x2: { cols: 4, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335 },
+      kallax_2x2: { cols: 2, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335 },
+      kallax_1x4: { cols: 1, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
+      kallax_5x5: { cols: 5, rows: 5, outer: 37, inner: 16, cellW: 335, cellH: 335 }
+    };
+
+    const app = {
+      img: null,
+      offsetX: 0,
+      offsetY: 0,
+      scale: 1.0,
+      rotateDeg: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      strips: [],
+      placed: [],
+      sheetW: 1000,
+      sheetH: 400
+    };
+
+    // Standard-Testgrafik generieren, damit sofort ohne Upload getestet werden kann
+    function createDemoArtworkCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = 1200;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 1200, 1200);
+      g.addColorStop(0, '#07213D');
+      g.addColorStop(0.5, '#0D3B66');
+      g.addColorStop(1, '#1D3557');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1200, 1200);
+
+      for (let i = 0; i < 18; i++) {
+        ctx.strokeStyle = i % 3 === 0 ? '#D4AF37' : (i % 2 === 0 ? '#FF5C35' : '#A8DADC');
+        ctx.lineWidth = 10 + (i % 4) * 5;
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.moveTo(0, 80 + i * 62);
+        ctx.bezierCurveTo(380, 20 + i * 70, 780, 1150 - i * 50, 1200, 120 + i * 58);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      return c;
+    }
+
+    app.img = createDemoArtworkCanvas();
+
+    function getConfig() {
+      const cols = Math.max(1, Number(document.getElementById('cfg-cols').value) || 4);
+      const rows = Math.max(1, Number(document.getElementById('cfg-rows').value) || 4);
+      const outer = Math.max(5, Number(document.getElementById('cfg-outer').value) || 37);
+      const inner = Math.max(5, Number(document.getElementById('cfg-inner').value) || 16);
+      const cellW = Math.max(40, Number(document.getElementById('cfg-cell-w').value) || 335);
+      const cellH = Math.max(40, Number(document.getElementById('cfg-cell-h').value) || 335);
+      const sheetW = Math.max(200, Number(document.getElementById('cfg-sheet-w').value) || 1000);
+      const bleed = Math.max(0, Number(document.getElementById('cfg-bleed').value) || 0);
+      const gap = Math.max(2, Number(document.getElementById('cfg-gap').value) || 6);
+      const splitMode = document.getElementById('cfg-split-mode').value;
+
+      const totalW = 2 * outer + cols * cellW + (cols - 1) * inner;
+      const totalH = 2 * outer + rows * cellH + (rows - 1) * inner;
+
+      return { cols, rows, outer, inner, cellW, cellH, totalW, totalH, sheetW, bleed, gap, splitMode };
+    }
+
+    // Berechnet alle einzelnen Klebe-Streifen (ohne Überlappung an den Ecken!)
+    function computeFurnitureStrips(cfg) {
+      const strips = [];
+      const { cols, rows, outer, inner, cellW, cellH, totalW, totalH, splitMode } = cfg;
+
+      // 1. Oberer & Unterer Aussenrahmen (durchgehend oder modular)
+      if (splitMode === 'long') {
+        strips.push({ id: 'H-TOP', x: 0, y: 0, w: totalW, h: outer });
+        strips.push({ id: 'H-BOT', x: 0, y: totalH - outer, w: totalW, h: outer });
+      } else {
+        strips.push({ id: 'H-TOP-L', x: 0, y: 0, w: totalW / 2, h: outer });
+        strips.push({ id: 'H-TOP-R', x: totalW / 2, y: 0, w: totalW / 2, h: outer });
+        strips.push({ id: 'H-BOT-L', x: 0, y: totalH - outer, w: totalW / 2, h: outer });
+        strips.push({ id: 'H-BOT-R', x: totalW / 2, y: totalH - outer, w: totalW / 2, h: outer });
+      }
+
+      // 2. Linker & Rechter Aussenrahmen (zwischen Top & Bottom)
+      const innerSpanH = totalH - 2 * outer;
+      if (splitMode === 'long') {
+        strips.push({ id: 'V-LEFT', x: 0, y: outer, w: outer, h: innerSpanH });
+        strips.push({ id: 'V-RIGHT', x: totalW - outer, y: outer, w: outer, h: innerSpanH });
+      } else {
+        for (let r = 0; r < rows; r++) {
+          const segY = outer + r * (cellH + inner);
+          const segH = r < rows - 1 ? cellH + inner : cellH;
+          strips.push({ id: `V-L${r + 1}`, x: 0, y: segY, w: outer, h: segH });
+          strips.push({ id: `V-R${r + 1}`, x: totalW - outer, y: segY, w: outer, h: segH });
+        }
+      }
+
+      // 3. Senkrechte Innenstege
+      for (let c = 1; c < cols; c++) {
+        const vx = outer + c * cellW + (c - 1) * inner;
+        if (splitMode === 'long') {
+          strips.push({ id: `V${c}`, x: vx, y: outer, w: inner, h: innerSpanH });
+        } else {
+          for (let r = 0; r < rows; r++) {
+            const segY = outer + r * (cellH + inner);
+            const segH = r < rows - 1 ? cellH + inner : cellH;
+            strips.push({ id: `V${c}-${r + 1}`, x: vx, y: segY, w: inner, h: segH });
+          }
+        }
+      }
+
+      // 4. Waagrechte Innenstege (in Fachbreite-Segmente geteilt, passen exakt zwischen senkrechte Stege)
+      for (let r = 1; r < rows; r++) {
+        const hy = outer + r * cellH + (r - 1) * inner;
+        for (let c = 0; c < cols; c++) {
+          const hx = outer + c * (cellW + inner);
+          strips.push({ id: `H${r}-${c + 1}`, x: hx, y: hy, w: cellW, h: inner });
+        }
+      }
+
+      return strips;
+    }
+
+    // Verschachtelt alle Streifen platzsparend auf dem Druckbogen (mm)
+    function nestStripsOnSheet(strips, cfg) {
+      const { sheetW, bleed, gap } = cfg;
+      // Lange Streifen quer drehen (w > h), damit sie flach in Zeilen liegen
+      const items = strips.map(s => {
+        const rot90 = s.h > s.w;
+        const cutW = rot90 ? s.h : s.w;
+        const cutH = rot90 ? s.w : s.h;
+        return {
+          strip: s,
+          rot90,
+          cutW,
+          cutH,
+          boxW: cutW + 2 * bleed,
+          boxH: cutH + 2 * bleed
+        };
+      });
+
+      // Sortiere nach Höhe absteigend (FFDH Shelf Packing)
+      items.sort((a, b) => b.boxH - a.boxH || b.boxW - a.boxW);
+
+      const placed = [];
+      let curX = gap;
+      let curY = gap;
+      let rowH = 0;
+
+      for (const it of items) {
+        if (curX + it.boxW + gap > sheetW && curX > gap) {
+          curX = gap;
+          curY += rowH + gap;
+          rowH = 0;
+        }
+        placed.push({
+          ...it,
+          sheetX: curX,
+          sheetY: curY
+        });
+        curX += it.boxW + gap;
+        rowH = Math.max(rowH, it.boxH);
+      }
+
+      const sheetH = Math.ceil(curY + rowH + gap);
+      return { placed, sheetW: Math.max(sheetW, Math.ceil(curX)), sheetH };
+    }
+
+    // Erzeugt ein hochauflösendes Canvas des Kunstwerks exakt auf die Möbelgrösse gemappt
+    function renderArtworkMappedToFurniture(cfg, pxPerMm) {
+      const wPx = Math.round(cfg.totalW * pxPerMm);
+      const hPx = Math.round(cfg.totalH * pxPerMm);
+      const c = document.createElement('canvas');
+      c.width = wPx;
+      c.height = hPx;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, wPx, hPx);
+
+      if (!app.img) return c;
+      const iw = app.img.width;
+      const ih = app.img.height;
+      const baseScale = Math.max(wPx / iw, hPx / ih) * app.scale;
+
+      ctx.save();
+      ctx.translate(wPx / 2 + app.offsetX * (wPx / 640), hPx / 2 + app.offsetY * (hPx / 640));
+      ctx.rotate((app.rotateDeg * Math.PI) / 180);
+      ctx.scale(baseScale, baseScale);
+      ctx.drawImage(app.img, -iw / 2, -ih / 2);
+      ctx.restore();
+      return c;
+    }
+
+    function updateAll() {
+      const cfg = getConfig();
+      const strips = computeFurnitureStrips(cfg);
+      app.strips = strips;
+
+      const { placed, sheetW, sheetH } = nestStripsOnSheet(strips, cfg);
+      app.placed = placed;
+      app.sheetW = sheetW;
+      app.sheetH = sheetH;
+
+      // Ersparnis berechnen
+      const fullAreaM2 = (cfg.totalW * cfg.totalH) / 1e6;
+      const cutAreaM2 = strips.reduce((sum, s) => sum + ((s.w + 2 * cfg.bleed) * (s.h + 2 * cfg.bleed)), 0) / 1e6;
+      const sheetAreaM2 = (sheetW * sheetH) / 1e6;
+      const savingsPct = Math.max(0, (1 - sheetAreaM2 / fullAreaM2) * 100);
+
+      document.getElementById('lcd-full-area').textContent = `${fullAreaM2.toFixed(2)} m²`;
+      document.getElementById('lcd-cut-area').textContent = `${sheetAreaM2.toFixed(2)} m²`;
+      document.getElementById('lcd-savings').textContent = `${savingsPct.toFixed(1)}%`;
+      document.getElementById('lbl-furniture-dims').textContent = `${cfg.totalW} × ${cfg.totalH} mm (${strips.length} Streifen)`;
+      document.getElementById('lbl-sheet-size').textContent = `BOGEN: ${sheetW} × ${sheetH} mm (${sheetAreaM2.toFixed(2)} m²)`;
+
+      renderPreviewCanvas(cfg, strips);
+      renderNestingCanvas(cfg, placed, sheetW, sheetH, 0.9, 'nesting-canvas');
+
+      document.getElementById('strip-legend').innerHTML =
+        `<b>TEILELISTE (${strips.length} STREIFEN):</b> ` +
+        strips.map(s => `${s.id} (${Math.round(s.w)}×${Math.round(s.h)}mm)`).join(' • ');
+    }
+
+    function renderPreviewCanvas(cfg, strips) {
+      const canvas = document.getElementById('preview-canvas');
+      const maxPx = 640;
+      const pxPerMm = maxPx / Math.max(cfg.totalW, cfg.totalH);
+      canvas.width = Math.round(cfg.totalW * pxPerMm);
+      canvas.height = Math.round(cfg.totalH * pxPerMm);
+      const ctx = canvas.getContext('2d');
+
+      const mapped = renderArtworkMappedToFurniture(cfg, pxPerMm);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Optional transparentes Restbild im Hintergrund
+      if (document.getElementById('chk-ghost-bg').checked) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.drawImage(mapped, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#1f2329';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Nur die aufgeklebten Stege in voller Deckkraft zeichnen
+      strips.forEach(s => {
+        const sx = s.x * pxPerMm;
+        const sy = s.y * pxPerMm;
+        const sw = s.w * pxPerMm;
+        const sh = s.h * pxPerMm;
+        ctx.drawImage(mapped, sx, sy, sw, sh, sx, sy, sw, sh);
+        ctx.strokeStyle = 'rgba(255, 92, 53, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx, sy, sw, sh);
+      });
+    }
+
+    function renderNestingCanvas(cfg, placed, sheetW, sheetH, pxPerMm, targetCanvasOrId) {
+      const canvas = typeof targetCanvasOrId === 'string'
+        ? document.getElementById(targetCanvasOrId)
+        : targetCanvasOrId;
+      canvas.width = Math.round(sheetW * pxPerMm);
+      canvas.height = Math.round(sheetH * pxPerMm);
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Voll aufgelöstes Artwork auf Möbelgrösse rendern
+      const mapped = renderArtworkMappedToFurniture(cfg, pxPerMm);
+
+      placed.forEach(p => {
+        const { strip, rot90, sheetX, sheetY, cutW, cutH, boxW, boxH } = p;
+        const bx = sheetX * pxPerMm;
+        const by = sheetY * pxPerMm;
+        const bw = boxW * pxPerMm;
+        const bh = boxH * pxPerMm;
+        const bPx = cfg.bleed * pxPerMm;
+
+        // Quelle auf dem Möbel-Artwork (inkl. Bleed geclampt)
+        const srcX = Math.max(0, (strip.x - cfg.bleed) * pxPerMm);
+        const srcY = Math.max(0, (strip.y - cfg.bleed) * pxPerMm);
+        const srcW = Math.min(mapped.width - srcX, (strip.w + 2 * cfg.bleed) * pxPerMm);
+        const srcH = Math.min(mapped.height - srcY, (strip.h + 2 * cfg.bleed) * pxPerMm);
+
+        ctx.save();
+        ctx.translate(bx + bw / 2, by + bh / 2);
+        if (rot90) ctx.rotate(-Math.PI / 2);
+        const drawW = strip.w * pxPerMm + 2 * bPx;
+        const drawH = strip.h * pxPerMm + 2 * bPx;
+        ctx.drawImage(mapped, srcX, srcY, srcW, srcH, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        // Exakte Schneid- / Plotterlinie (Magenta)
+        ctx.strokeStyle = '#d946ef';
+        ctx.lineWidth = Math.max(1, pxPerMm * 0.45);
+        ctx.strokeRect(bx + bPx, by + bPx, cutW * pxPerMm, cutH * pxPerMm);
+
+        // Streifen-ID direkt neben/in den Beschnitt drucken
+        ctx.fillStyle = '#141414';
+        ctx.font = `bold ${Math.max(9, Math.round(7 * pxPerMm))}px monospace`;
+        ctx.fillText(`${strip.id} (${Math.round(strip.w)}×${Math.round(strip.h)})`, bx + 2, by + Math.max(10, 7 * pxPerMm));
+      });
+
+      return canvas;
+    }
+
+    // Export 1: Hochauflösender Druckbogen (PNG @ 3 px/mm ~ 76-150 DPI kompakt & scharf)
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const cfg = getConfig();
+      const exportCanvas = document.createElement('canvas');
+      // 3 px/mm -> z.B. 1000mm = 3000px Breite (ideal für Online-Druckereien)
+      renderNestingCanvas(cfg, app.placed, app.sheetW, app.sheetH, 3.0, exportCanvas);
+      const link = document.createElement('a');
+      link.download = `kallax-folien-druckbogen-${app.sheetW}x${app.sheetH}mm.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Export 2: Plotter-Konturschnitt SVG (exakte mm-Masse)
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const cfg = getConfig();
+      const rects = app.placed.map(p => {
+        const x = (p.sheetX + cfg.bleed).toFixed(2);
+        const y = (p.sheetY + cfg.bleed).toFixed(2);
+        const w = p.cutW.toFixed(2);
+        const h = p.cutH.toFixed(2);
+        return `  <rect id="${p.strip.id}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ff00ff" stroke-width="0.25" />`;
+      }).join('\n');
+
+      const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${app.sheetW}mm" height="${app.sheetH}mm" viewBox="0 0 ${app.sheetW} ${app.sheetH}">
+${rects}
+</svg>`;
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const link = document.createElement('a');
+      link.download = `kallax-plotter-schnittpfad-${app.sheetW}x${app.sheetH}mm.svg`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+    });
+
+    // Export 3: Montage-Plan mit allen Beschriftungen
+    document.getElementById('btn-export-plan').addEventListener('click', () => {
+      const cfg = getConfig();
+      const c = document.createElement('canvas');
+      const pxPerMm = 1200 / Math.max(cfg.totalW, cfg.totalH);
+      c.width = Math.round(cfg.totalW * pxPerMm);
+      c.height = Math.round(cfg.totalH * pxPerMm);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#F4F4F0';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const mapped = renderArtworkMappedToFurniture(cfg, pxPerMm);
+      app.strips.forEach(s => {
+        const sx = s.x * pxPerMm, sy = s.y * pxPerMm, sw = s.w * pxPerMm, sh = s.h * pxPerMm;
+        ctx.drawImage(mapped, sx, sy, sw, sh, sx, sy, sw, sh);
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, sy, sw, sh);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillRect(sx + 4, sy + 4, Math.min(sw - 8, 95), 18);
+        ctx.fillStyle = '#141414';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(s.id, sx + 8, sy + 17);
+      });
+
+      const link = document.createElement('a');
+      link.download = `kallax-montageplan-${cfg.cols}x${cfg.rows}.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+    });
+
+    // Event-Bindings
+    document.getElementById('furniture-preset').addEventListener('change', (e) => {
+      const p = PRESETS[e.target.value];
+      if (!p) return;
+      document.getElementById('cfg-cols').value = p.cols;
+      document.getElementById('cfg-rows').value = p.rows;
+      document.getElementById('cfg-outer').value = p.outer;
+      document.getElementById('cfg-inner').value = p.inner;
+      document.getElementById('cfg-cell-w').value = p.cellW;
+      document.getElementById('cfg-cell-h').value = p.cellH;
+      updateAll();
+    });
+
+    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'chk-ghost-bg'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAll);
+    });
+
+    document.getElementById('ctrl-scale').addEventListener('input', (e) => {
+      app.scale = Number(e.target.value) / 100;
+      document.getElementById('lbl-scale').textContent = `${e.target.value}%`;
+      updateAll();
+    });
+
+    document.getElementById('ctrl-rotate').addEventListener('change', (e) => {
+      app.rotateDeg = Number(e.target.value);
+      updateAll();
+    });
+
+    document.getElementById('btn-center-img').addEventListener('click', () => {
+      app.offsetX = 0;
+      app.offsetY = 0;
+      app.scale = 1.0;
+      document.getElementById('ctrl-scale').value = 100;
+      document.getElementById('lbl-scale').textContent = '100%';
+      updateAll();
+    });
+
+    function loadFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          app.img = img;
+          app.offsetX = 0;
+          app.offsetY = 0;
+          updateAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('img-input').addEventListener('change', (e) => loadFile(e.target.files[0]));
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-device-accent'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-device-accent'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-device-accent');
+      loadFile(e.dataTransfer.files[0]);
+    });
+
+    // Bild auf Vorschau-Canvas verschieben
+    const prevCanvas = document.getElementById('preview-canvas');
+    prevCanvas.addEventListener('mousedown', (e) => {
+      app.dragging = true;
+      app.dragStartX = e.clientX - app.offsetX;
+      app.dragStartY = e.clientY - app.offsetY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!app.dragging) return;
+      app.offsetX = e.clientX - app.dragStartX;
+      app.offsetY = e.clientY - app.dragStartY;
+      updateAll();
+    });
+    window.addEventListener('mouseup', () => { app.dragging = false; });
+
+    updateAll();
+  </script>
+</body>
+</html>
