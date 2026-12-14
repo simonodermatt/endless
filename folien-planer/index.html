@@ -399,21 +399,23 @@
       return strips;
     }
 
-    // Verschachtelt alle Streifen platzsparend auf der Drucker-Rollenbreite (mm)
-    // Zu lange Streifen (> Rollenbreite) werden automatisch hochkant (in die Höhe) gedreht!
+    // 2D Skyline Bin-Packer: Nutzt den freien Raum rechts neben langen Streifen (z.B. für Türen & Boxen!)
     function nestStripsOnSheet(strips, cfg) {
       const { sheetW, bleed, gap } = cfg;
+      const labelMarginMm = 8; // Platz im weissen Zwischenraum über jedem Streifen
+      const rowGap = Math.max(gap, labelMarginMm);
+      const usableW = Math.max(100, sheetW - 2 * gap);
+
       const items = strips.map(s => {
         const longSide = Math.max(s.w, s.h);
         const shortSide = Math.min(s.w, s.h);
-        const fitsHoriz = (longSide + 2 * bleed + 2 * gap) <= sheetW;
+        const fitsHoriz = (longSide + 2 * bleed) <= usableW;
 
-        // Wenn der Streifen quer breiter als der Drucker ist -> hochkant (in der Höhe) platzieren!
         let rot90;
         if (fitsHoriz) {
-          rot90 = s.h > s.w; // quer legen (spart Rollenlänge)
+          rot90 = s.h > s.w;
         } else {
-          rot90 = s.w > s.h; // hochkant drehen, damit er in die Druckerbreite (z.B. A0 = 841mm) passt!
+          rot90 = s.w > s.h;
         }
 
         const cutW = rot90 ? s.h : s.w;
@@ -424,39 +426,122 @@
           cutW,
           cutH,
           boxW: cutW + 2 * bleed,
-          boxH: cutH + 2 * bleed
+          boxH: cutH + 2 * bleed,
+          area: cutW * cutH
         };
       });
 
-      // Sortiere nach Höhe absteigend (FFDH Shelf Packing)
-      items.sort((a, b) => b.boxH - a.boxH || b.boxW - a.boxW);
+      // Zuerst hohe/grosse Teile (lange Stege, dann Türen/Boxen, dann kleine Stege)
+      items.sort((a, b) => b.boxH - a.boxH || b.area - a.area || b.boxW - a.boxW);
 
+      // Skyline-Segmente: [{ x, y, w }]
+      let skyline = [{ x: gap, y: rowGap, w: usableW }];
       const placed = [];
-      const labelMarginMm = 8; // Platz im weissen Zwischenraum über jedem Streifen
-      const rowGap = Math.max(gap, labelMarginMm);
-      let curX = gap;
-      let curY = rowGap;
-      let rowH = 0;
       let maxUsedX = sheetW;
+      let maxUsedY = rowGap;
 
-      for (const it of items) {
-        if (curX + it.boxW + gap > sheetW && curX > gap) {
-          curX = gap;
-          curY += rowH + rowGap;
-          rowH = 0;
+      function findBestPosition(boxW, boxH) {
+        let best = null;
+        for (let i = 0; i < skyline.length; i++) {
+          const startX = skyline[i].x;
+          const endX = startX + boxW;
+          if (endX > sheetW - gap + 0.01) continue;
+
+          // Höchstes y unter [startX, endX] ermitteln
+          let topY = 0;
+          let coveredW = 0;
+          for (let j = i; j < skyline.length && coveredW < boxW - 0.01; j++) {
+            topY = Math.max(topY, skyline[j].y);
+            coveredW += skyline[j].w;
+          }
+          if (coveredW < boxW - 0.01) continue;
+
+          if (!best || topY < best.y - 0.01 || (Math.abs(topY - best.y) < 0.01 && startX < best.x)) {
+            best = { x: startX, y: topY };
+          }
         }
-        placed.push({
-          ...it,
-          sheetX: curX,
-          sheetY: curY
-        });
-        curX += it.boxW + gap;
-        maxUsedX = Math.max(maxUsedX, curX);
-        rowH = Math.max(rowH, it.boxH);
+        return best;
       }
 
-      const sheetH = Math.ceil(curY + rowH + gap);
-      return { placed, sheetW: Math.ceil(maxUsedX), sheetH };
+      function addSkylineSegment(newX, newY, spanW) {
+        const newEnd = newX + spanW;
+        const next = [];
+        let inserted = false;
+
+        for (const seg of skyline) {
+          const segEnd = seg.x + seg.w;
+          if (segEnd <= newX + 0.01 || seg.x >= newEnd - 0.01) {
+            next.push(seg);
+          } else {
+            if (seg.x < newX - 0.01) {
+              next.push({ x: seg.x, y: seg.y, w: newX - seg.x });
+            }
+            if (!inserted) {
+              next.push({ x: newX, y: newY, w: spanW });
+              inserted = true;
+            }
+            if (segEnd > newEnd + 0.01) {
+              next.push({ x: newEnd, y: seg.y, w: segEnd - newEnd });
+            }
+          }
+        }
+        if (!inserted) next.push({ x: newX, y: newY, w: spanW });
+
+        next.sort((a, b) => a.x - b.x);
+        // Nachbar-Segmente mit gleicher Höhe zusammenführen
+        const merged = [];
+        for (const seg of next) {
+          const prev = merged[merged.length - 1];
+          if (prev && Math.abs(prev.y - seg.y) < 0.01 && Math.abs((prev.x + prev.w) - seg.x) < 0.05) {
+            prev.w += seg.w;
+          } else if (seg.w > 0.05) {
+            merged.push(seg);
+          }
+        }
+        skyline = merged;
+      }
+
+      for (const it of items) {
+        // Prüfe Standard-Orientierung und (falls erlaubt) 90°-gedrehte Orientierung für beste Packung
+        let pos = findBestPosition(it.boxW, it.boxH);
+        let chosen = { ...it, pos };
+
+        const canRotate = (it.boxH + 2 * gap) <= sheetW && it.cutW !== it.cutH;
+        if (canRotate) {
+          const posRot = findBestPosition(it.boxH, it.boxW);
+          if (posRot && (!pos || posRot.y + it.boxW < pos.y + it.boxH - 0.01)) {
+            chosen = {
+              ...it,
+              rot90: !it.rot90,
+              cutW: it.cutH,
+              cutH: it.cutW,
+              boxW: it.boxH,
+              boxH: it.boxW,
+              pos: posRot
+            };
+          }
+        }
+
+        if (!chosen.pos) {
+          // Fallback falls ein einzelner Streifen breiter als sheetW ist
+          chosen.pos = { x: gap, y: maxUsedY };
+        }
+
+        const px = chosen.pos.x;
+        const py = chosen.pos.y;
+        placed.push({
+          ...chosen,
+          sheetX: px,
+          sheetY: py
+        });
+
+        const occW = Math.min(chosen.boxW + gap, Math.max(0, (sheetW - gap) - px));
+        addSkylineSegment(px, py + chosen.boxH + rowGap, occW > 0 ? occW : chosen.boxW);
+        maxUsedX = Math.max(maxUsedX, px + chosen.boxW + gap);
+        maxUsedY = Math.max(maxUsedY, py + chosen.boxH + gap);
+      }
+
+      return { placed, sheetW: Math.ceil(maxUsedX), sheetH: Math.ceil(maxUsedY) };
     }
 
     // Erzeugt ein hochauflösendes Canvas des Kunstwerks exakt auf die Möbelgrösse gemappt
