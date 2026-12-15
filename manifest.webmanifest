@@ -1,0 +1,47 @@
+{
+  "name": "amZeichnen.ch — Atelier & Werk-Archiv",
+  "short_name": "amZeichnen",
+  "description": "Physische Kunst, Cyanotypie, Solargraphie, DIY-Kameras, Folien-Planer & Offline-Werkverzeichnis von Simon Odermatt.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D0F12",
+  "theme_color": "#d6d7d2",
+  "lang": "de-CH",
+  "categories": ["art", "design", "shopping"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Werkverzeichnis",
+      "short_name": "Werke",
+      "url": "./",
+      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Folien-Planer",
+      "short_name": "Folien",
+      "url": "./folien-planer/",
+      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

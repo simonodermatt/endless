@@ -2,13 +2,18 @@
 <html lang="de" class="h-full">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>amZeichnen.ch — KALLAX & Möbel-Folien Zuschnitt-Studio</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#d6d7d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1118,11 +1123,27 @@ ${rects}
           return;
         }
 
+        try {
+          localStorage.setItem('amz_folien_artworks_v1', JSON.stringify(supabaseArtworks));
+        } catch (_e) {}
+
         sel.innerHTML = supabaseArtworks.map(a =>
           `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
         ).join('');
         statusEl.textContent = `✓ ${supabaseArtworks.length} Werke aus Supabase bereit.`;
       } catch (err) {
+        try {
+          const cachedRaw = localStorage.getItem('amz_folien_artworks_v1');
+          const cached = cachedRaw ? JSON.parse(cachedRaw) : [];
+          if (Array.isArray(cached) && cached.length > 0) {
+            supabaseArtworks = cached;
+            sel.innerHTML = supabaseArtworks.map(a =>
+              `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
+            ).join('');
+            statusEl.textContent = `OFFLINE // ${supabaseArtworks.length} Werke aus Lokal-Cache geladen.`;
+            return;
+          }
+        } catch (_e) {}
         sel.innerHTML = '<option value="">Supabase nicht erreichbar</option>';
         statusEl.textContent = `Hinweis: ${err.message}`;
       }
@@ -1156,6 +1177,10 @@ ${rects}
       };
       img.src = fullUrl;
     });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../sw.js').catch(() => {});
+    }
 
     loadArtworksFromSupabase();
     updateAll();

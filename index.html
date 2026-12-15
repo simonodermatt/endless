@@ -2,9 +2,17 @@
 <html lang="de" class="h-full" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>amZeichnen.ch — TP-652 Endlos-Thermodrucker Atelier & Labor • Simon</title>
   <meta name="description" content="amZeichnen.ch – Physische Originalzeichnungen, Cyanotypie, Pinhole-Fotografie, Solargraphie, DIY-Kameras & Workshops im Raum Luzern / Bern.">
+
+  <!-- PWA & Mobile App Meta -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#d6d7d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="amZeichnen">
 
   <!-- Favicons & App Icons -->
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
@@ -12,8 +20,8 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS CDN (gepinnte Version für Offline-SW-Cache) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <!-- Supabase JS v2 CDN (gepinnte Version mit SRI) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
@@ -243,6 +251,18 @@
       background: rgba(255,255,255,0.22);
     }
 
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    #printer-device {
+      padding-top: env(safe-area-inset-top);
+    }
+
     /* =================================================================
        ECHTER 58mm / 80mm THERMODRUCKER-MODUS (@media print)
        Für den Direktdruck von Beipack-Bons & Dual-Receipt CoA aus /admin
@@ -344,6 +364,12 @@
           <span class="hidden sm:inline">FEED</span>
         </button>
 
+        <!-- PWA App / Offline-Cache Modal -->
+        <button id="btn-pwa-offline" class="px-2 py-1 rounded bg-neutral-200 hover:bg-white border border-neutral-400 text-neutral-900 text-[11px] font-bold transition-all shadow-sm flex items-center gap-1" title="Als App speichern & Offline-Archiv verwalten">
+          <span>📲</span>
+          <span id="pwa-btn-label" class="hidden sm:inline">APP</span>
+        </button>
+
         <!-- Admin-Cockpit Button (Google OAuth) -->
         <button id="btn-open-admin" class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-neutral-700 text-[11px] font-bold transition-all shadow-sm flex items-center gap-1" title="Atelier-Admin & Bildupload (/admin)">
           <span>⚙</span>
@@ -352,44 +378,44 @@
       </div>
     </div>
 
-    <!-- MECHANISCHES FILTER- & BEDIENPANEL (DYNAMISCHE HARDWARE-TASTEN) -->
-    <div id="hardware-filter-bar" class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 flex flex-wrap gap-1.5 text-neutral-800">
-      <button data-filter="all" class="filter-btn hw-key active-filter flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+    <!-- MECHANISCHES FILTER- & BEDIENPANEL (AUF MOBILE 1-ZEILIG HORIZONTAL WISCHBAR) -->
+    <div id="hardware-filter-bar" class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar text-neutral-800">
+      <button data-filter="all" class="filter-btn hw-key active-filter shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">00 // MASTER-ROLLE</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.all">00 // ALLE BELEGE</div>
       </button>
 
-      <button data-filter="drawing" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="drawing" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">01 // UNIKATE & PRINTS</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.drawings">01 // ZEICHNUNG & PRINT</div>
       </button>
 
-      <button data-filter="cyanotype" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="cyanotype" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">02 // SONNENDRUCK</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.cyanotype">02 // CYANOTYPIE</div>
       </button>
 
-      <button data-filter="pinhole" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="pinhole" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">03 // 180-TAGE LICHT</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.pinhole">03 // PINHOLE & SOLAR</div>
       </button>
 
-      <button data-filter="kits" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="kits" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">04 // HARDWARE & ZINES</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.kits">04 // DIY-KITS & ZINES</div>
       </button>
 
-      <button data-filter="workshops" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="workshops" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">05 // LUZERN & BERN</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.workshops">05 // WORKSHOPS</div>
       </button>
 
-      <button data-filter="exhibitions" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="exhibitions" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">06 // REFERENZEN</div>
         <div class="text-[11px] font-bold truncate">06 // PROJEKTE & AUSST.</div>
       </button>
 
-      <button data-filter="about" class="filter-btn hw-key flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="about" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">07 // ATELIER-PROFIL</div>
         <div class="text-[11px] font-bold truncate">07 // ÜBER MICH</div>
       </button>
@@ -604,7 +630,7 @@
     </main>
 
     <!-- MOBILE SCHNELL-BUTTON FÜR DEN WARENKORB-BON -->
-    <button id="mobile-cart-fab" class="lg:hidden fixed bottom-4 right-4 z-30 px-3.5 py-2.5 rounded-full bg-device-accent text-white font-mono font-bold text-xs shadow-2xl border border-white/20 flex items-center gap-2">
+    <button id="mobile-cart-fab" style="bottom: calc(1rem + env(safe-area-inset-bottom));" class="lg:hidden fixed right-4 z-30 px-3.5 py-2.5 rounded-full bg-device-accent text-white font-mono font-bold text-xs shadow-2xl border border-white/20 flex items-center gap-2">
       <span>🧾 BON</span>
       <span id="mobile-cart-badge" class="px-1.5 py-0.5 rounded-full bg-black/30 text-[11px]">0</span>
     </button>
@@ -903,6 +929,59 @@
       </div>
 
       <div class="serrated-bottom shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4C. MOBILE APP (PWA) & OFFLINE-ARCHIV MODAL
+       ===================================================================== -->
+  <div id="pwa-offline-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto select-text">
+    <div class="bg-thermal-paper text-thermal-ink border-2 border-thermal-ink max-w-md w-full shadow-2xl font-receipt relative my-8">
+      <div class="serrated-top"></div>
+
+      <button id="btn-close-pwa" class="absolute top-4 right-4 w-7 h-7 border border-thermal-ink font-mono font-bold text-xs hover:bg-neutral-900 hover:text-white">
+        ✕
+      </button>
+
+      <div class="p-5 sm:p-6 space-y-4 font-mono text-xs">
+        <div class="border-b border-thermal-ink pb-2">
+          <div class="text-[10px] text-thermal-faded">MOBILE APP &amp; OFFLINE-ARCHIV</div>
+          <h3 class="text-base font-bold tracking-wider">AMZEICHNEN.CH AUF DEM PHONE</h3>
+        </div>
+
+        <div class="p-3 border border-thermal-ink bg-black/[0.03] space-y-1 text-[11px]">
+          <div><b>VERBINDUNG:</b> <span id="pwa-net-status" class="font-bold">ONLINE</span></div>
+          <div><b>OFFLINE-SNAPSHOT:</b> <span id="pwa-snapshot-info">Noch nicht gespeichert</span></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="font-bold text-[11px]">1. AUF DEM HANDY SPEICHERN (ALS APP)</div>
+          <button id="btn-pwa-install" type="button" class="hidden w-full py-2.5 px-3 bg-device-accent hover:bg-orange-600 text-white font-bold text-[11px] shadow">
+            [ 📲 ALS APP INSTALLIEREN ]
+          </button>
+          <p id="pwa-ios-hint" class="text-[11px] font-receipt text-thermal-faded leading-snug">
+            <b>iPhone / iPad (Safari):</b> Unten auf <b>Teilen (□↑)</b> tippen und <b>„Zum Home-Bildschirm“</b> wählen.<br>
+            <b>Android (Chrome):</b> Menü (⋮) → <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.
+          </p>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-dotted border-thermal-ink/50">
+          <div class="font-bold text-[11px]">2. OFFLINE-PAKET FÜR AUSSTELLUNG / UNTERWEGS</div>
+          <p class="text-[11px] font-receipt text-thermal-faded leading-snug">
+            Lädt das gesamte aktuelle Werkverzeichnis und alle Vorschaubilder (1-Bit &amp; Echtfarbe) lokal auf dein Gerät.
+          </p>
+          <button id="btn-cache-offline-pack" type="button" class="w-full py-2.5 px-3 bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-[11px]">
+            [ ⬇ ALLE WERKE &amp; BILDER OFFLINE SICHERN ]
+          </button>
+          <div id="pwa-cache-status" class="text-[11px] font-bold text-emerald-800"></div>
+        </div>
+
+        <div class="pt-2 border-t border-dotted border-thermal-ink/50 text-[10px] text-thermal-faded leading-snug">
+          Hinweis: Galerie, 1-Bit/Echtfarbe, Leuchtkasten, 80mm-Belege &amp; Folien-Planer funktionieren offline. Für verbindliche Bestellungen und Admin-Uploads wird kurz Internet benötigt.
+        </div>
+      </div>
+
+      <div class="serrated-bottom"></div>
     </div>
   </div>
 
@@ -2427,13 +2506,102 @@
     }
 
     /* ---------------------------------------------------------------------
-       6. SUPABASE DATEN LADEN & SYNCHRONISIEREN
+       6. SUPABASE DATEN LADEN, OFFLINE-SNAPSHOT & SYNCHRONISIEREN
        --------------------------------------------------------------------- */
+    const OFFLINE_SNAPSHOT_KEY = 'amz_offline_snapshot_v1';
+    const CART_STORAGE_KEY = 'amz_cart_v1';
+
+    function saveCartToStorage() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
+      } catch (_e) {}
+    }
+
+    function loadCartFromStorage() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          state.cart = parsed.filter(i => i && typeof i.code === 'string' && Number(i.price) >= 0 && Number(i.qty) >= 1);
+        }
+      } catch (_e) {}
+    }
+
+    function saveOfflineSnapshot() {
+      try {
+        const snapshot = {
+          savedAt: new Date().toISOString(),
+          categories: state.categories.filter(c => c.is_active !== false),
+          translations: state.translations,
+          artworks: state.artworks.filter(a => a.is_published !== false && a.status !== 'draft'),
+          products: state.products.filter(p => p.is_published !== false),
+          workshops: state.workshops.filter(w => w.is_published !== false),
+          exhibitions: state.exhibitions.filter(e => e.is_published !== false),
+          profile: (state.profile && state.profile.is_published !== false) ? state.profile : null
+        };
+        localStorage.setItem(OFFLINE_SNAPSHOT_KEY, JSON.stringify(snapshot));
+        updatePwaSnapshotInfo();
+      } catch (_e) {}
+    }
+
+    function loadOfflineSnapshot() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_SNAPSHOT_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function updatePwaSnapshotInfo() {
+      const infoEl = document.getElementById('pwa-snapshot-info');
+      if (!infoEl) return;
+      const snap = loadOfflineSnapshot();
+      if (!snap || !snap.savedAt) {
+        infoEl.textContent = 'Noch nicht gespeichert';
+        return;
+      }
+      const dt = new Date(snap.savedAt).toLocaleString('de-CH');
+      const count = (snap.artworks?.length || 0) + (snap.products?.length || 0) + (snap.workshops?.length || 0);
+      infoEl.textContent = `${dt} (${count} Einträge)`;
+    }
+
+    function updateConnectionUI(isOfflineMode = !navigator.onLine) {
+      const dot = document.getElementById('lcd-status-dot');
+      const badge = document.getElementById('supabase-sync-badge');
+      const lcdText = document.getElementById('lcd-status-text');
+      const pwaNet = document.getElementById('pwa-net-status');
+      const offline = isOfflineMode || !navigator.onLine;
+
+      if (dot) {
+        dot.className = offline
+          ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] shrink-0'
+          : 'w-2 h-2 rounded-full bg-device-lcdText shadow-[0_0_8px_#62d681] shrink-0';
+      }
+      if (badge) {
+        badge.innerHTML = offline ? '<span>OFFLINE</span>' : '<span>DB:SYNC</span>';
+        badge.className = offline
+          ? 'hidden md:flex items-center gap-1 text-[11px] text-amber-300'
+          : 'hidden md:flex items-center gap-1 text-[11px] text-emerald-400';
+      }
+      if (lcdText && offline) {
+        lcdText.textContent = 'OFFLINE // LOKAL-ARCHIV';
+      }
+      if (pwaNet) {
+        pwaNet.textContent = offline ? 'OFFLINE (LOKAL-CACHE AKTIV)' : 'ONLINE (MIT SUPABASE VERBUNDEN)';
+        pwaNet.className = offline ? 'font-bold text-amber-700' : 'font-bold text-emerald-800';
+      }
+    }
+
     async function loadAllSupabaseData() {
       const lcdText = document.getElementById('lcd-status-text');
-      lcdText.textContent = 'SYNCING SUPABASE...';
+      lcdText.textContent = navigator.onLine ? 'SYNCING SUPABASE...' : 'LADE OFFLINE-ARCHIV...';
 
       try {
+        if (!navigator.onLine) throw new Error('Browser offline');
+
         const [trRes, catRes, artRes, prodRes, wsRes, exhRes, profRes] = await Promise.all([
           supabaseClient.from('translations').select('*'),
           supabaseClient.from('categories').select('*').order('sort_order', { ascending: true }),
@@ -2443,6 +2611,10 @@
           supabaseClient.from('exhibitions').select('*').order('start_date', { ascending: false }),
           supabaseClient.from('artist_profile').select('*').eq('id', 'main').maybeSingle()
         ]);
+
+        if (artRes.error && prodRes.error && wsRes.error) {
+          throw artRes.error;
+        }
 
         // 0. Categories (Live Supabase oder Fallback inkl. Print)
         if (catRes.data && catRes.data.length > 0) {
@@ -2459,7 +2631,7 @@
           applyLanguageToDOM();
         }
 
-        // 2. Artworks (Direkt aus Supabase – keine fest einprogrammierten Demo-Einträge beimischen)
+        // 2. Artworks (Direkt aus Supabase)
         state.artworks = artRes.error ? [...FALLBACK_ARCHIVE_ARTWORKS] : (artRes.data || []);
 
         // 3. Products (Direkt aus Supabase)
@@ -2474,6 +2646,9 @@
         // 6. Artist Profile ("Über mich")
         state.profile = profRes.error ? { ...FALLBACK_PROFILE } : (profRes.data || { ...FALLBACK_PROFILE });
 
+        saveOfflineSnapshot();
+        updateConnectionUI(false);
+
         updateMenuVisibility();
         populateCategorySelects();
         populateYearFilter();
@@ -2483,13 +2658,26 @@
 
         lcdText.textContent = t('terminal.status_ready', 'BEREIT // ROLLE EINGEFÄDELT');
       } catch (err) {
-        console.error('Supabase Sync Error:', err);
-        state.categories = [...FALLBACK_CATEGORIES];
-        state.artworks = [...FALLBACK_ARCHIVE_ARTWORKS];
-        state.products = [...FALLBACK_PRODUCTS];
-        state.workshops = [...FALLBACK_WORKSHOPS];
-        state.exhibitions = [...FALLBACK_EXHIBITIONS];
-        state.profile = { ...FALLBACK_PROFILE };
+        console.warn('Offline-/Sync-Fallback aktiv:', err?.message || err);
+        const snap = loadOfflineSnapshot();
+        if (snap) {
+          state.categories = snap.categories?.length ? snap.categories : [...FALLBACK_CATEGORIES];
+          state.translations = snap.translations || {};
+          applyLanguageToDOM();
+          state.artworks = snap.artworks || [...FALLBACK_ARCHIVE_ARTWORKS];
+          state.products = snap.products || [...FALLBACK_PRODUCTS];
+          state.workshops = snap.workshops || [...FALLBACK_WORKSHOPS];
+          state.exhibitions = snap.exhibitions || [...FALLBACK_EXHIBITIONS];
+          state.profile = snap.profile || { ...FALLBACK_PROFILE };
+        } else {
+          state.categories = [...FALLBACK_CATEGORIES];
+          state.artworks = [...FALLBACK_ARCHIVE_ARTWORKS];
+          state.products = [...FALLBACK_PRODUCTS];
+          state.workshops = [...FALLBACK_WORKSHOPS];
+          state.exhibitions = [...FALLBACK_EXHIBITIONS];
+          state.profile = { ...FALLBACK_PROFILE };
+        }
+        updateConnectionUI(true);
         updateMenuVisibility();
         populateCategorySelects();
         populateYearFilter();
@@ -3477,6 +3665,7 @@
     }
 
     function renderCartSlip() {
+      saveCartToStorage();
       const listEl = document.getElementById('cart-items-list');
       const { subtotal, shipping, total, count } = getCartTotals();
 
@@ -3582,6 +3771,12 @@
       const errBox = document.getElementById('checkout-error-box');
       const submitBtn = document.getElementById('btn-confirm-order');
       errBox.classList.add('hidden');
+
+      if (!navigator.onLine) {
+        errBox.textContent = 'Du bist aktuell offline. Bitte verbinde dich kurz mit dem Internet, um deine Bestellung verbindlich zu reservieren.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
       const name = document.getElementById('cust-name').value.trim();
       const email = document.getElementById('cust-email').value.trim();
@@ -5454,11 +5649,125 @@
       }
     }
 
+    // =====================================================================
+    // 13. PWA SERVICE WORKER, INSTALL-PROMPT & OFFLINE-PAKET
+    // =====================================================================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btn-pwa-install')?.classList.remove('hidden');
+    });
+
+    function openPwaOfflineModal() {
+      updateConnectionUI(!navigator.onLine);
+      updatePwaSnapshotInfo();
+      document.getElementById('pwa-offline-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-pwa-offline')?.addEventListener('click', () => {
+      sound.playClick();
+      openPwaOfflineModal();
+    });
+
+    document.getElementById('btn-close-pwa')?.addEventListener('click', () => {
+      document.getElementById('pwa-offline-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-pwa-install')?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('btn-pwa-install').classList.add('hidden');
+    });
+
+    function collectPublicImageUrlsForOffline() {
+      const urls = [];
+      const pushIfUrl = (u) => {
+        if (typeof u === 'string' && /^https?:\/\//i.test(u)) urls.push(u);
+      };
+      [...state.artworks, ...state.products, ...state.workshops, ...state.exhibitions].forEach(item => {
+        pushIfUrl(item.image_dither_url);
+        pushIfUrl(item.image_color_url);
+        pushIfUrl(item.image_hd_url);
+      });
+      if (state.profile) {
+        pushIfUrl(state.profile.image_dither_url);
+        pushIfUrl(state.profile.image_color_url);
+      }
+      return [...new Set(urls)];
+    }
+
+    document.getElementById('btn-cache-offline-pack')?.addEventListener('click', async () => {
+      const statusEl = document.getElementById('pwa-cache-status');
+      const btn = document.getElementById('btn-cache-offline-pack');
+      if (!navigator.onLine) {
+        statusEl.textContent = 'Du bist aktuell offline – bitte kurz verbinden, um neue Bilder herunterzuladen.';
+        statusEl.className = 'text-[11px] font-bold text-amber-700';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = 'Synchronisiere Daten & lade Bilder in den Offline-Speicher...';
+      statusEl.className = 'text-[11px] font-bold text-neutral-700';
+
+      await loadAllSupabaseData();
+      saveOfflineSnapshot();
+      const imageUrls = collectPublicImageUrlsForOffline();
+
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg.active) {
+          reg.active.postMessage({ type: 'CACHE_IMAGE_URLS', urls: imageUrls });
+          statusEl.textContent = `Speichere ${imageUrls.length} Bilder lokal...`;
+        } else {
+          statusEl.textContent = '✓ Katalog-Daten offline gespeichert!';
+          btn.disabled = false;
+        }
+      } else {
+        statusEl.textContent = '✓ Katalog-Daten in localStorage gesichert.';
+        btn.disabled = false;
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'OFFLINE_PACK_DONE') {
+          const statusEl = document.getElementById('pwa-cache-status');
+          const btn = document.getElementById('btn-cache-offline-pack');
+          if (statusEl) {
+            statusEl.textContent = `✓ OFFLINE BEREIT: Katalog + ${event.data.cached}/${event.data.total} Bilder gespeichert!`;
+            statusEl.className = 'text-[11px] font-bold text-emerald-800';
+          }
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    window.addEventListener('online', async () => {
+      updateConnectionUI(false);
+      await loadAllSupabaseData();
+    });
+
+    window.addEventListener('offline', () => {
+      updateConnectionUI(true);
+    });
+
     // Initialer Start
     window.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('receipt-live-date').textContent = new Date().toISOString().split('T')[0];
+      loadCartFromStorage();
+      renderCartSlip();
+      updateConnectionUI(!navigator.onLine);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW Registrierung:', err));
+      }
       await loadAllSupabaseData();
-      await checkAdminSession();
+      if (navigator.onLine) {
+        await checkAdminSession();
+      }
       handleDeepLinks();
     });
 
