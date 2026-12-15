@@ -351,9 +351,9 @@ CREATE TABLE IF NOT EXISTS public.receipt_orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   receipt_number TEXT NOT NULL UNIQUE DEFAULT ('BON-' || EXTRACT(YEAR FROM NOW())::TEXT || '-' || LPAD(nextval('public.receipt_number_seq')::TEXT, 4, '0')),
   stripe_session_id TEXT UNIQUE,
-  payment_method TEXT DEFAULT 'twint_or_card',   -- 'twint', 'card', 'invoice'
-  payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN (
-    'pending', 'paid', 'shipped', 'completed', 'cancelled'
+  payment_method TEXT DEFAULT 'twint',           -- 'twint', 'iban', 'atelier_pickup'
+  payment_status TEXT NOT NULL DEFAULT 'eingegangen' CHECK (payment_status IN (
+    'eingegangen', 'kontaktiert', 'bezahlung_erhalten', 'versendet_uebergeben', 'abgeschlossen', 'storniert'
   )),
   
   customer_name TEXT,

@@ -493,12 +493,18 @@
               <p class="text-[11px] text-thermal-faded mt-1 leading-normal">
                 Erhalte einmal im Monat den frischen Labor-Bon per E-Mail: 24h Vorkaufsrecht auf neue Original-Bögen, Solargraphie-Auswertungen & Workshop-Plätze in Luzern und Bern.
               </p>
-              <form id="form-print-log" class="mt-2.5 flex flex-col sm:flex-row gap-1.5">
-                <input type="email" id="print-log-email" required placeholder="deine@email.ch"
-                  class="flex-1 px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs font-mono focus:outline-none">
-                <button type="submit" class="px-3.5 py-1.5 bg-neutral-900 hover:bg-device-accent text-white font-mono font-bold text-[11px] transition-colors">
-                  [ BON ABONNIEREN → ]
-                </button>
+              <form id="form-print-log" class="mt-2.5 space-y-2">
+                <div class="flex flex-col sm:flex-row gap-1.5">
+                  <input type="email" id="print-log-email" required placeholder="deine@email.ch"
+                    class="flex-1 px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs font-mono focus:outline-none">
+                  <button type="submit" id="btn-print-log-submit" class="px-3.5 py-1.5 bg-neutral-900 hover:bg-device-accent text-white font-mono font-bold text-[11px] transition-colors">
+                    [ BON ABONNIEREN → ]
+                  </button>
+                </div>
+                <label class="flex items-start gap-2 text-[10px] font-mono text-thermal-faded cursor-pointer">
+                  <input type="checkbox" id="print-log-dsg" required class="mt-0.5 accent-orange-500">
+                  <span>Ich bin mit dem Empfang des monatlichen Print-Logs und den <button type="button" data-open-legal="dsg" class="underline font-bold text-thermal-ink">Datenschutzhinweisen (DSG)</button> einverstanden.</span>
+                </label>
               </form>
               <div id="print-log-feedback" class="hidden text-[11px] font-mono font-bold text-emerald-700 mt-1.5">
                 ✓ EINGETRAGEN: DEIN ERSTER LABOR-BELEG FOLGT BEIM NÄCHSTEN DROP.
@@ -507,10 +513,19 @@
           </div>
 
           <!-- KASSENBON-FUSSZEILE -->
-          <div class="px-4 sm:px-7 pb-4 text-center font-mono text-[10px] text-thermal-faded space-y-1">
+          <div class="px-4 sm:px-7 pb-4 text-center font-mono text-[10px] text-thermal-faded space-y-1.5">
             <div>----------------------------------------------------</div>
-            <div>ATELIER SIMON • AMZEICHNEN.CH • LUZERN & BERN (CH)</div>
+            <div>ATELIER SIMON ODERMATT • REUSSINSEL 38 • 6003 LUZERN</div>
             <div>ALLE UNIKATE INKL. DUAL-RECEIPT ECHTHEITSZERTIFIKAT</div>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-1 text-[10px]">
+              <button type="button" data-open-legal="impressum" class="underline font-bold text-thermal-ink hover:text-device-accent">
+                [ IMPRESSUM ]
+              </button>
+              <span>•</span>
+              <button type="button" data-open-legal="dsg" class="underline font-bold text-thermal-ink hover:text-device-accent">
+                [ DATENSCHUTZ (DSG) ]
+              </button>
+            </div>
             <div class="tracking-[0.25em] pt-1 text-thermal-ink font-bold">||||| |||| ||| |||||| |||| ||||| |||</div>
           </div>
 
@@ -533,7 +548,7 @@
               <div class="flex items-center justify-between border-b border-thermal-ink pb-1.5">
                 <div>
                   <div class="font-bold text-sm tracking-wider">SAMMEL-BON // KASSE</div>
-                  <div class="text-[10px] text-thermal-faded font-mono">TWINT & STRIPE CH TERMINAL</div>
+                  <div class="text-[10px] text-thermal-faded font-mono">TWINT / IBAN / ATELIER (CH)</div>
                 </div>
                 <span id="cart-count-badge" class="px-2 py-0.5 bg-neutral-900 text-white font-mono font-bold text-[11px]">
                   0 POS
@@ -576,7 +591,7 @@
               <!-- Abreiss- & Bezahl-Button -->
               <button id="btn-tear-checkout" disabled
                 class="mt-3.5 w-full py-2.5 px-3 bg-device-accent hover:bg-orange-600 disabled:bg-neutral-400 disabled:cursor-not-allowed text-white font-mono font-bold text-[11px] tracking-wide transition-all shadow-md flex items-center justify-center gap-1.5">
-                <span data-i18n="checkout.tear_and_pay">[ ✂ BON ABREISSEN & BEZAHLEN (TWINT / KARTE) ]</span>
+                <span data-i18n="checkout.tear_and_pay">[ ✂ BON ABREISSEN & BESTELLEN (TWINT / IBAN) ]</span>
               </button>
             </div>
 
@@ -668,7 +683,7 @@
   </div>
 
   <!-- =====================================================================
-       4. KASSENBON-CHECKOUT MODAL (TWINT / STRIPE / ATELIER-RESERVIERUNG)
+       4. KASSENBON-CHECKOUT MODAL (TWINT / IBAN / ATELIER-RESERVIERUNG)
        ===================================================================== -->
   <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto select-text">
     <div class="bg-thermal-paper text-thermal-ink border-2 border-thermal-ink max-w-lg w-full shadow-2xl font-receipt relative my-8">
@@ -680,29 +695,29 @@
 
       <div class="p-5 sm:p-6">
         <div class="text-center border-b border-thermal-ink pb-2">
-          <div class="text-xs font-mono text-thermal-faded">SCHWEIZER CHECKOUT-TERMINAL</div>
-          <h3 class="text-lg font-bold tracking-wider">ABGERISSENER KAUF-BELEG</h3>
+          <div class="text-xs font-mono text-thermal-faded">SCHWEIZER BESTELL- & RESERVATIONS-TERMINAL</div>
+          <h3 class="text-lg font-bold tracking-wider">ABGERISSENER BESTELL-BELEG</h3>
         </div>
 
         <form id="checkout-form" class="mt-4 space-y-3 font-mono text-xs">
-          <!-- Zahlungsart Wahl (TWINT Express / Karte / Atelier-Abholung) -->
+          <!-- Zahlungsart Wahl (TWINT / IBAN / Atelier-Abholung) -->
           <div>
-            <label class="block font-bold mb-1">1. ZAHLUNGSART WÄHLEN (CHF):</label>
+            <label class="block font-bold mb-1">1. GEWÜNSCHTE ZAHLUNGSART WÄHLEN (CHF):</label>
             <div class="grid grid-cols-3 gap-1.5">
               <label class="cursor-pointer border border-thermal-ink p-2 flex flex-col items-center text-center has-[:checked]:bg-neutral-900 has-[:checked]:text-white">
                 <input type="radio" name="payment_method" value="twint" checked class="sr-only">
                 <span class="font-bold text-xs">📱 TWINT</span>
-                <span class="text-[9px] opacity-75">Sofort-QR / App</span>
+                <span class="text-[9px] opacity-75">Link/Nr. per Mail</span>
               </label>
               <label class="cursor-pointer border border-thermal-ink p-2 flex flex-col items-center text-center has-[:checked]:bg-neutral-900 has-[:checked]:text-white">
-                <input type="radio" name="payment_method" value="stripe_card" class="sr-only">
-                <span class="font-bold text-xs">💳 KARTE</span>
-                <span class="text-[9px] opacity-75">Visa / Mastercard</span>
+                <input type="radio" name="payment_method" value="iban" class="sr-only">
+                <span class="font-bold text-xs">🏦 IBAN</span>
+                <span class="text-[9px] opacity-75">Bankdaten per Mail</span>
               </label>
               <label class="cursor-pointer border border-thermal-ink p-2 flex flex-col items-center text-center has-[:checked]:bg-neutral-900 has-[:checked]:text-white">
                 <input type="radio" name="payment_method" value="atelier_pickup" class="sr-only">
                 <span class="font-bold text-xs">🏛 ATELIER</span>
-                <span class="text-[9px] opacity-75">48h Reservierung</span>
+                <span class="text-[9px] opacity-75">Luzern (0 CHF Versand)</span>
               </label>
             </div>
           </div>
@@ -714,9 +729,14 @@
               <input type="text" id="cust-name" required placeholder="z.B. Anna Muster"
                 class="w-full px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs">
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[10px] font-bold">E-MAIL FÜR DIGITALEN BELEG & TRACKING *</label>
+            <div>
+              <label class="block text-[10px] font-bold">E-MAIL (BELEG & ZAHLUNGSDATEN) *</label>
               <input type="email" id="cust-email" required placeholder="anna@beispiel.ch"
+                class="w-full px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold">TELEFON (OPTIONAL / TWINT)</label>
+              <input type="tel" id="cust-phone" placeholder="079 000 00 00"
                 class="w-full px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs">
             </div>
             <div class="sm:col-span-2">
@@ -734,6 +754,11 @@
               <input type="text" id="cust-city" required placeholder="Luzern"
                 class="w-full px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs">
             </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold">NOTIZ AN SIMON (OPTIONAL)</label>
+              <input type="text" id="cust-note" placeholder="z.B. Wunschtermin Abholung oder Hinweis zu Folienmassen"
+                class="w-full px-2.5 py-1.5 bg-transparent border border-thermal-ink text-xs">
+            </div>
           </div>
 
           <!-- Zusammenfassung -->
@@ -741,30 +766,43 @@
             <!-- Dynamisch befüllt -->
           </div>
 
+          <label class="flex items-start gap-2 text-[10px] leading-snug cursor-pointer">
+            <input type="checkbox" id="cust-dsg-accept" required class="mt-0.5 accent-orange-500">
+            <span>
+              Ich habe das <button type="button" data-open-legal="impressum" class="underline font-bold">Impressum</button> und die <button type="button" data-open-legal="dsg" class="underline font-bold">Datenschutzerklärung (DSG)</button> gelesen und bin mit der Verarbeitung meiner Angaben zur Bestellabwicklung einverstanden. *
+            </span>
+          </label>
+
+          <div id="checkout-error-box" class="hidden p-2.5 border border-red-700 bg-red-950/10 text-red-900 text-[11px] font-bold"></div>
+
           <button type="submit" id="btn-confirm-order" class="w-full py-2.5 px-4 bg-device-accent hover:bg-orange-600 text-white font-bold text-xs tracking-wider shadow-md">
-            [ JETZT VERBINDLICH AUF BON BUCHEN & BEZAHLEN ]
+            [ JETZT VERBINDLICH BESTELLEN & RESERVIEREN ]
           </button>
         </form>
 
         <!-- Bestätigungs-Ansicht nach Abschluss -->
         <div id="checkout-success-view" class="hidden mt-4 space-y-3 font-mono text-xs">
           <div class="p-3 border-2 border-thermal-ink bg-emerald-950/10">
-            <div class="font-bold text-sm">✓ BELEG GEDRUCKT // BESTELLUNG ERFASST</div>
+            <div class="font-bold text-sm">✓ BESTELLUNG VERBUCHT &amp; RESERVIERT</div>
             <div class="text-[11px] mt-1">BELEG-NR: <span id="conf-receipt-no" class="font-bold">BON-2026-1001</span></div>
             <div class="text-[11px]">CoA-HASH: <span id="conf-coa-hash" class="font-bold">a8f92e1b</span></div>
+            <div class="text-[11px]">STATUS: <span class="font-bold uppercase">EINGEGANGEN (BESTAND RESERVIERT)</span></div>
           </div>
 
           <div class="p-3 border border-thermal-ink text-center space-y-2">
-            <div class="font-bold text-xs">TWINT / STRIPE DIREKT-ABWICKLUNG:</div>
-            <p class="text-[11px] font-receipt">
-              Dein Beleg ist reserviert. Scanne den QR-Code oder klicke unten, um den Betrag direkt per TWINT / E-Mail-Bestätigung abzuschliessen, oder drucke dir sofort dein offizielles Werk-Zertifikat aus:
+            <div class="font-bold text-xs">NÄCHSTE SCHRITTE (ZAHLUNG &amp; PRODUKTION):</div>
+            <p id="conf-next-steps-text" class="text-[11px] font-receipt text-left leading-relaxed">
+              Deine Bestellung wurde fest im System verbucht. Simon sendet dir in Kürze die Zahlungsangaben (TWINT / IBAN) per E-Mail.
             </p>
+            <div id="conf-foil-notice" class="hidden p-2 border border-dashed border-thermal-ink bg-amber-500/10 text-[11px] text-left font-bold">
+              📐 FOLIEN-HINWEIS: Da deine Bestellung Möbel-Folien enthält, erhältst du vor dem Druck noch ein „Gut zum Druck“ zur Freigabe.
+            </div>
             <div class="flex flex-col sm:flex-row gap-2 justify-center pt-1">
               <button id="btn-print-order-bon" type="button" class="px-3 py-2 bg-neutral-900 text-white font-bold text-[11px]">
-                🖨️ KASSENBON & CoA DRUCKEN (80mm/PDF)
+                🖨️ KASSENBON &amp; CoA DRUCKEN (80mm/PDF)
               </button>
               <a id="btn-mailto-order" href="#" class="px-3 py-2 bg-device-accent text-white font-bold text-[11px]">
-                📱 TWINT-LINK ANFORDERN
+                ✉ BESTELLKOPIE AN SIMON SENDEN
               </a>
             </div>
           </div>
@@ -772,6 +810,99 @@
       </div>
 
       <div class="serrated-bottom"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4B. RECHTLICHES MODAL (IMPRESSUM & SCHWEIZER DATENSCHUTZ / revDSG)
+       ===================================================================== -->
+  <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto select-text">
+    <div class="bg-thermal-paper text-thermal-ink border-2 border-thermal-ink max-w-2xl w-full shadow-2xl font-receipt relative my-8 max-h-[90vh] flex flex-col">
+      <div class="serrated-top shrink-0"></div>
+
+      <button id="btn-close-legal" class="absolute top-4 right-4 w-7 h-7 border border-thermal-ink font-mono font-bold text-xs hover:bg-neutral-900 hover:text-white z-10">
+        ✕
+      </button>
+
+      <div class="px-5 sm:px-6 pt-4 pb-2 border-b border-thermal-ink flex items-center gap-2 font-mono text-xs shrink-0">
+        <button type="button" id="tab-btn-impressum" class="px-3 py-1.5 border border-thermal-ink font-bold bg-neutral-900 text-white">
+          IMPRESSUM
+        </button>
+        <button type="button" id="tab-btn-dsg" class="px-3 py-1.5 border border-thermal-ink font-bold hover:bg-black/10">
+          DATENSCHUTZ (DSG)
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto text-xs leading-relaxed space-y-4">
+        <!-- IMPRESSUM -->
+        <div id="legal-content-impressum" class="space-y-3">
+          <h3 class="font-mono font-bold text-base border-b border-dashed border-thermal-ink pb-1">IMPRESSUM // AMZEICHNEN.CH</h3>
+          <div class="font-mono text-[11px] p-3 border border-thermal-ink bg-black/[0.03] space-y-1">
+            <div><b>Verantwortlicher Inhaber &amp; Atelier:</b></div>
+            <div>Simon Odermatt</div>
+            <div>Reussinsel 38</div>
+            <div>6003 Luzern, Schweiz</div>
+            <div class="pt-1"><b>Telefon:</b> <a href="tel:+41795086124" class="underline">079 508 61 24</a></div>
+            <div><b>E-Mail:</b> <a href="mailto:simon@amzeichnen.ch" class="underline">simon@amzeichnen.ch</a></div>
+            <div><b>Webseite:</b> https://amzeichnen.ch</div>
+          </div>
+          <div>
+            <div class="font-mono font-bold text-[11px]">MEHRWERTSTEUER</div>
+            <p class="mt-0.5 text-thermal-faded">Nicht mehrwertsteuerpflichtig (Kleinunternehmen gemäss Art. 10 Abs. 2 des Schweizerischen Mehrwertsteuergesetzes, MWSTG).</p>
+          </div>
+          <div>
+            <div class="font-mono font-bold text-[11px]">URHEBERRECHT &amp; BILDRECHTE</div>
+            <p class="mt-0.5 text-thermal-faded">Sämtliche auf dieser Website gezeigten Kunstwerke, Fotografien, Cyanotypien, Solargraphien, Texte, Schnittbögen und das Markenlogo unterliegen dem Urheberrecht von Simon Odermatt. Jede Verwendung oder Vervielfältigung ausserhalb der gesetzlichen Schranken bedarf der schriftlichen Zustimmung.</p>
+          </div>
+          <div>
+            <div class="font-mono font-bold text-[11px]">HAFTUNGSAUSSCHLUSS</div>
+            <p class="mt-0.5 text-thermal-faded">Alle Angaben werden sorgfältig geprüft, erfolgen jedoch ohne Gewähr auf ständige Verfügbarkeit oder Irrtümer. Bei physischen Originalen (Unikaten) ist ein Zwischenverkauf vorbehalten; verbindlich ist die Bestätigung durch das Atelier. Für Inhalte verlinkter externer Websites sind ausschliesslich deren Betreiber verantwortlich.</p>
+          </div>
+        </div>
+
+        <!-- DATENSCHUTZERKLÄRUNG (CH revDSG) -->
+        <div id="legal-content-dsg" class="hidden space-y-3">
+          <h3 class="font-mono font-bold text-base border-b border-dashed border-thermal-ink pb-1">DATENSCHUTZERKLÄRUNG (SCHWEIZER revDSG)</h3>
+          <p class="text-thermal-faded">Der Schutz Ihrer persönlichen Daten ist uns ein wichtiges Anliegen. Wir bearbeiten Personendaten im Einklang mit dem Schweizerischen Datenschutzgesetz (DSG / revDSG).</p>
+
+          <div>
+            <div class="font-mono font-bold text-[11px]">1. VERANTWORTLICHE STELLE</div>
+            <p class="mt-0.5 text-thermal-faded">Simon Odermatt, Reussinsel 38, 6003 Luzern, Schweiz • E-Mail: <a href="mailto:simon@amzeichnen.ch" class="underline">simon@amzeichnen.ch</a> • Telefon: 079 508 61 24.</p>
+          </div>
+
+          <div>
+            <div class="font-mono font-bold text-[11px]">2. ERHOBENE DATEN &amp; ZWECK</div>
+            <ul class="list-disc pl-4 mt-0.5 space-y-1 text-thermal-faded">
+              <li><b>Bestellungen &amp; Reservationen:</b> Name, E-Mail-Adresse, Telefonnummer (optional), Lieferadresse, bestellte Werke/Produkte und allfällige Hinweise werden zur Vertragsabwicklung, Zahlungsabstimmung (TWINT / IBAN / Abholung), Freigabe („Gut zum Druck“ bei Folien), Versand sowie zur Ausstellung des Echtheitszertifikats (CoA) gespeichert.</li>
+              <li><b>Print-Log Newsletter:</b> Ihre E-Mail-Adresse wird ausschliesslich für den Versand gelegentlicher Atelier-Infos und Werk-Drops verwendet. Eine Abmeldung ist jederzeit per E-Mail möglich.</li>
+              <li><b>Kontaktaufnahme:</b> Wenn Sie uns per E-Mail oder Telefon kontaktieren, werden Ihre Angaben zur Bearbeitung der Anfrage gespeichert.</li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="font-mono font-bold text-[11px]">3. SPEICHERORT &amp; EINGESETZTE DIENSTE</div>
+            <ul class="list-disc pl-4 mt-0.5 space-y-1 text-thermal-faded">
+              <li><b>Datenbank &amp; Dateispeicher (Supabase):</b> Bestell-, Katalog- und Abonnentendaten werden über Supabase im Rechenzentrum <b>Zürich, Schweiz (AWS eu-central-2)</b> gespeichert.</li>
+              <li><b>Webhosting (GitHub Pages):</b> Die statischen Dateien dieser Website werden über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Dabei werden technisch bedingt Server-Logfiles (z. B. IP-Adresse, Zeitpunkt, Browsertyp) zur Auslieferung und Systemsicherheit verarbeitet.</li>
+              <li><b>Schriften &amp; Bibliotheken (CDN):</b> Zur Darstellung werden Schriften und Skripte über Google Fonts (Google LLC), jsDelivr und Tailwind CSS CDN geladen; hierbei wird Ihre IP-Adresse an die jeweiligen Server übermittelt.</li>
+              <li><b>Zahlungsabwicklung:</b> Auf der Website selbst findet keine automatische Verarbeitung von Kreditkartendaten statt. Die Bezahlung erfolgt im Nachgang direkt per TWINT, IBAN-Banküberweisung oder Barzahlung bei Abholung.</li>
+              <li><b>Admin-Login:</b> Der geschützte Admin-Bereich nutzt Google OAuth ausschliesslich für den Betreiber.</li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="font-mono font-bold text-[11px]">4. COOKIES &amp; LOKALER SPEICHER</div>
+            <p class="mt-0.5 text-thermal-faded">Diese Website verwendet keine Werbe-, Analyse- oder Tracking-Cookies. Im Browser wird lediglich technisch notwendiger Speicher (z. B. für die Sitzungsverwaltung im Admin-Bereich) genutzt.</p>
+          </div>
+
+          <div>
+            <div class="font-mono font-bold text-[11px]">5. AUFBEWAHRUNGSDAUER &amp; IHRE RECHTE</div>
+            <p class="mt-0.5 text-thermal-faded">Bestelldaten werden gemäss den gesetzlichen Aufbewahrungspflichten (in der Regel 10 Jahre für Buchhaltungsbelege) aufbewahrt. Sie haben jederzeit das Recht auf Auskunft, Berichtigung oder Löschung Ihrer Personendaten, soweit keine gesetzliche Aufbewahrungspflicht entgegensteht. Kontaktieren Sie uns hierfür unter <a href="mailto:simon@amzeichnen.ch" class="underline">simon@amzeichnen.ch</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="serrated-bottom shrink-0"></div>
     </div>
   </div>
 
@@ -900,6 +1031,10 @@
           </button>
           <button data-admin-tab="translations" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-neutral-400 hover:text-white border-t border-x border-neutral-800 font-bold">
             07 // TRANSLATIONS (DE/EN)
+          </button>
+          <button data-admin-tab="orders" class="admin-tab-btn px-3 py-1.5 bg-neutral-900 text-amber-300 hover:text-white border-t border-x border-neutral-800 font-bold flex items-center gap-1.5">
+            <span>08 // BESTELLUNGEN</span>
+            <span id="admin-orders-badge" class="hidden px-1.5 py-0.5 bg-device-accent text-white text-[10px] rounded-sm">0</span>
           </button>
         </div>
 
@@ -1491,6 +1626,42 @@
             </div>
           </div>
 
+          <!-- TAB 08: BESTELLUNGEN & RESERVATIONEN (public.receipt_orders) -->
+          <div id="admin-tab-orders" class="hidden space-y-4">
+            <div class="bg-neutral-950 border border-neutral-800 p-4 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+                <div>
+                  <h3 class="font-bold text-sm text-device-yellow">BESTELLUNGEN &amp; RESERVATIONEN (`public.receipt_orders`)</h3>
+                  <div class="text-[10px] text-neutral-400">Status pflegen, TWINT/IBAN oder „Gut zum Druck“ senden, 80mm-Bon drucken.</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="admin-orders-filter" class="px-2 py-1 bg-neutral-900 border border-neutral-700 text-white text-[11px]">
+                    <option value="ALL">ALLE STATUS</option>
+                    <option value="eingegangen">EINGEGANGEN</option>
+                    <option value="kontaktiert">KONTAKTIERT</option>
+                    <option value="bezahlung_erhalten">BEZAHLUNG ERHALTEN</option>
+                    <option value="versendet_uebergeben">VERSENDET / ÜBERGEBEN</option>
+                    <option value="abgeschlossen">ABGESCHLOSSEN</option>
+                    <option value="storniert">STORNIERT</option>
+                  </select>
+                  <button type="button" id="btn-refresh-orders" class="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[11px] font-bold">
+                    ⟳ AKTUALISIEREN
+                  </button>
+                </div>
+              </div>
+              <div id="admin-orders-status-msg" class="text-[11px] font-bold"></div>
+              <div id="admin-orders-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-neutral-950 border border-neutral-800 p-4 space-y-2 text-xs">
+              <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h4 class="font-bold text-neutral-300">PRINT-LOG ABONNENTEN (`public.newsletter_subscribers`)</h4>
+                <span id="admin-subscribers-count" class="text-[11px] text-amber-300 font-bold">0 Abonnenten</span>
+              </div>
+              <div id="admin-subscribers-list" class="text-[11px] text-neutral-300 max-h-44 overflow-y-auto"></div>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
@@ -1971,6 +2142,8 @@
       profile: { ...FALLBACK_PROFILE },
       kallaxConfigs: {},
       cart: [],
+      orders: [],
+      subscribers: [],
       currentUser: null,
       isAdmin: false,
       ditherCache: {},
@@ -2536,16 +2709,20 @@
       const title = state.lang === 'en' ? (art.title_en || art.title_de) : art.title_de;
       const desc = state.lang === 'en' ? (art.description_en || art.description_de || '') : (art.description_de || '');
       const visuals = getVisualPairForItem(art);
-      const isSold = art.status === 'sold' || Number(art.edition_remaining) <= 0;
+      const isReserved = art.status === 'reserved';
+      const isSold = art.status === 'sold' || (!isReserved && Number(art.edition_remaining) <= 0);
+      const isUnavailable = isSold || isReserved || art.status === 'not_for_sale';
       const developedClass = state.developAll ? 'is-developed' : '';
       const catMeta = getCategoryMeta(art.category);
       const artDate = getArtworkDate(art);
       const materialText = getMaterialDisplay(art);
       const framingText = getFramingDisplay(art);
 
-      const statusBadge = isSold
-        ? `<span class="px-1.5 py-0.5 border border-thermal-ink font-bold text-[10px] line-through opacity-75">[ ${esc(t('receipt.sold_stamp', 'VERGRIFFEN // IM ARCHIV'))} ]</span>`
-        : `<span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold text-[10px]">[ ${art.edition_type === 'limited_edition' ? `EDITION ${esc(art.edition_remaining)}/${esc(art.edition_size)}` : 'UNIKAT VERFÜGBAR'} ]</span>`;
+      const statusBadge = isReserved
+        ? `<span class="px-1.5 py-0.5 bg-amber-400/30 border border-thermal-ink font-bold text-[10px]">[ RESERVIERT ]</span>`
+        : (isSold
+          ? `<span class="px-1.5 py-0.5 border border-thermal-ink font-bold text-[10px] line-through opacity-75">[ ${esc(t('receipt.sold_stamp', 'VERGRIFFEN // IM ARCHIV'))} ]</span>`
+          : `<span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold text-[10px]">[ ${art.edition_type === 'limited_edition' ? `EDITION ${esc(art.edition_remaining)}/${esc(art.edition_size)}` : 'UNIKAT VERFÜGBAR'} ]</span>`);
 
       const safeCode = esc(art.artwork_code);
       const safeTitle = esc(title);
@@ -2647,9 +2824,9 @@
               <div class="text-[9px] text-thermal-faded">Inkl. versichertem Versand (CH)</div>
             </div>
 
-            ${isSold ? `
+            ${isUnavailable ? `
               <div class="px-3 py-1.5 border-2 border-thermal-ink font-bold text-[11px] -rotate-2 opacity-80">
-                [ VERKAUFT // ARCHIVIERT ]
+                ${isReserved ? '[ RESERVIERT // IN ABKLÄRUNG ]' : '[ VERKAUFT // ARCHIVIERT ]'}
               </div>
             ` : `
               <button type="button"
@@ -2794,10 +2971,11 @@
               <span class="text-[10px] text-thermal-faded block">Mass: ${esc(prod.dimensions_mm || 'Standard')}</span>
             </div>
             <button type="button"
-              class="btn-add-to-cart px-3.5 py-2 bg-neutral-900 hover:bg-device-accent text-white font-bold text-[11px] transition-colors"
+              ${Number(prod.stock_quantity) <= 0 ? 'disabled' : ''}
+              class="btn-add-to-cart px-3.5 py-2 bg-neutral-900 hover:bg-device-accent disabled:bg-neutral-400 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors"
               data-item-type="product"
               data-item-code="${safeSku}">
-              ${esc(t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]'))}
+              ${Number(prod.stock_quantity) <= 0 ? '[ AKTUELL AUSVERKAUFT ]' : esc(t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]'))}
             </button>
           </div>
         </article>
@@ -2858,10 +3036,11 @@
               <div class="text-[9px] text-thermal-faded">Inkl. Material, Chemie, Büttenpapier & Kaffee</div>
             </div>
             <button type="button"
-              class="btn-add-to-cart px-3.5 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold text-[11px] transition-colors"
+              ${Number(ws.seats_remaining) <= 0 || ws.status === 'sold_out' || ws.status === 'cancelled' ? 'disabled' : ''}
+              class="btn-add-to-cart px-3.5 py-2 bg-device-accent hover:bg-orange-600 disabled:bg-neutral-400 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors"
               data-item-type="workshop"
               data-item-code="${safeCode}">
-              [ + PLATZ AUF BON BUCHEN ]
+              ${Number(ws.seats_remaining) <= 0 || ws.status === 'sold_out' ? '[ AUSGEBUCHT ]' : '[ + PLATZ AUF BON BUCHEN ]'}
             </button>
           </div>
         </article>
@@ -3188,7 +3367,7 @@
     }
 
     /* ---------------------------------------------------------------------
-       8. SAMMEL-BON (WARENKORB) & TWINT/STRIPE CHECKOUT LOGIK
+       8. SAMMEL-BON (WARENKORB) & BESTELL- / RESERVATIONS-CHECKOUT
        --------------------------------------------------------------------- */
     function addItemToCartSlip(type, code) {
       sound.playClick();
@@ -3198,22 +3377,38 @@
       if (type === 'artwork') {
         const art = state.artworks.find(a => a.artwork_code === code);
         if (!art) return;
+        if (art.status !== 'available' || Number(art.edition_remaining) <= 0) {
+          alert(`Das Werk ${art.artwork_code} ist leider bereits reserviert oder verkauft.`);
+          return;
+        }
         itemObj = {
+          type: 'artwork',
+          refCode: art.artwork_code,
           code: art.artwork_code,
           title: art.title_de,
           typeLabel: 'UNIKAT/EDITION',
           price: Number(art.price_chf),
-          unique: art.edition_type === 'original'
+          unique: art.edition_type === 'original',
+          isFoil: false
         };
       } else if (type === 'product') {
         const prod = state.products.find(p => p.sku === code);
         if (!prod) return;
+        if (Number(prod.stock_quantity) <= 0) {
+          alert(`Das Produkt ${prod.sku} ist aktuell ausverkauft.`);
+          return;
+        }
         let finalTitle = prod.title_de;
         let finalPrice = Number(prod.price_chf);
         let finalCode = prod.sku;
+        const isFoil = isKallaxFoilProduct(prod);
+        let kallaxSize = null;
+        let kallaxCells = null;
 
-        if (isKallaxFoilProduct(prod)) {
+        if (isFoil) {
           const cfg = getKallaxConfigForSku(prod);
+          kallaxSize = cfg.size;
+          kallaxCells = { ...cfg.cells };
           const entries = Object.entries(cfg.cells).filter(([, v]) => v === 'door' || v === 'box');
           finalPrice += entries.length * 15;
           const posStr = entries.length > 0
@@ -3227,21 +3422,33 @@
         }
 
         itemObj = {
+          type: 'product',
+          refCode: prod.sku,
           code: finalCode,
           title: finalTitle,
           typeLabel: 'DIY-KIT/ZINE',
           price: finalPrice,
-          unique: false
+          unique: false,
+          isFoil,
+          kallaxSize,
+          kallaxCells
         };
       } else if (type === 'workshop') {
         const ws = state.workshops.find(w => w.workshop_code === code);
         if (!ws) return;
+        if (Number(ws.seats_remaining) <= 0 || ws.status === 'sold_out' || ws.status === 'cancelled') {
+          alert(`Der Workshop ${ws.workshop_code} ist leider ausgebucht.`);
+          return;
+        }
         itemObj = {
+          type: 'workshop',
+          refCode: ws.workshop_code,
           code: ws.workshop_code,
           title: ws.title_de,
           typeLabel: `TICKET (${ws.location_city})`,
           price: Number(ws.price_chf),
-          unique: false
+          unique: false,
+          isFoil: false
         };
       }
 
@@ -3261,9 +3468,9 @@
       renderCartSlip();
     }
 
-    function getCartTotals() {
+    function getCartTotals(payMethod = null) {
       const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      const shipping = (subtotal === 0 || subtotal >= 90) ? 0 : 4.90;
+      const shipping = (payMethod === 'atelier_pickup' || subtotal === 0 || subtotal >= 90) ? 0 : 4.90;
       const total = subtotal + shipping;
       const count = state.cart.reduce((sum, i) => sum + i.qty, 0);
       return { subtotal, shipping, total, count };
@@ -3327,27 +3534,42 @@
       }, 500);
     });
 
-    function openCheckoutModal() {
-      const { subtotal, shipping, total } = getCartTotals();
+    function updateCheckoutSummaryBox() {
+      const checkedMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'twint';
+      const { shipping, total } = getCartTotals(checkedMethod);
       const summaryBox = document.getElementById('checkout-summary-box');
+      const hasFoils = state.cart.some(i => i.isFoil);
 
       summaryBox.innerHTML = `
         <div class="font-bold border-b border-thermal-ink/30 pb-1 mb-1">POSITIONEN AUF DEM BON:</div>
-        ${state.cart.map(i => `<div class="flex justify-between"><span>${esc(i.qty)}× ${esc(i.code)} (${esc(i.title)})</span><span>${(i.price * i.qty).toFixed(2)} CHF</span></div>`).join('')}
+        ${state.cart.map(i => `<div class="flex justify-between gap-2"><span>${esc(i.qty)}× ${esc(i.code)} (${esc(i.title)})</span><span class="shrink-0">${(i.price * i.qty).toFixed(2)} CHF</span></div>`).join('')}
         <div class="flex justify-between pt-1 border-t border-thermal-ink/30">
-          <span>Versand Schweizerische Post:</span>
+          <span>${checkedMethod === 'atelier_pickup' ? 'Abholung Atelier Luzern:' : 'Versand Schweizerische Post:'}</span>
           <span>${shipping.toFixed(2)} CHF</span>
         </div>
         <div class="flex justify-between font-bold text-xs pt-1">
           <span>GESAMTBETRAG:</span>
           <span>${total.toFixed(2)} CHF</span>
         </div>
+        ${hasFoils ? `
+          <div class="mt-1.5 pt-1.5 border-t border-dotted border-thermal-ink/50 text-[10px] font-bold">
+            📐 FOLIEN-BESTELLUNG: Du erhältst vor dem Druck zusätzlich ein „Gut zum Druck“ zur Freigabe.
+          </div>
+        ` : ''}
       `;
+    }
 
+    function openCheckoutModal() {
+      updateCheckoutSummaryBox();
+      document.getElementById('checkout-error-box').classList.add('hidden');
       document.getElementById('checkout-form').classList.remove('hidden');
       document.getElementById('checkout-success-view').classList.add('hidden');
       document.getElementById('checkout-modal').classList.remove('hidden');
     }
+
+    document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+      radio.addEventListener('change', updateCheckoutSummaryBox);
+    });
 
     document.getElementById('btn-close-checkout').addEventListener('click', () => {
       document.getElementById('checkout-modal').classList.add('hidden');
@@ -3357,49 +3579,107 @@
       e.preventDefault();
       sound.playClick();
 
-      const { subtotal, shipping, total } = getCartTotals();
+      const errBox = document.getElementById('checkout-error-box');
+      const submitBtn = document.getElementById('btn-confirm-order');
+      errBox.classList.add('hidden');
+
       const name = document.getElementById('cust-name').value.trim();
       const email = document.getElementById('cust-email').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
       const street = document.getElementById('cust-street').value.trim();
       const zip = document.getElementById('cust-zip').value.trim();
       const city = document.getElementById('cust-city').value.trim();
+      const note = document.getElementById('cust-note').value.trim();
+      const dsgAccepted = document.getElementById('cust-dsg-accept').checked;
       const payMethod = document.querySelector('input[name="payment_method"]:checked').value;
 
-      const receiptNo = `BON-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const coaHash = Math.random().toString(16).substring(2, 10) + Math.random().toString(16).substring(2, 6);
+      const rpcItems = state.cart.map(i => ({
+        type: i.type,
+        code: i.refCode || i.code,
+        qty: i.qty,
+        ...(i.kallaxSize ? { kallax_size: i.kallaxSize } : {}),
+        ...(i.kallaxCells ? { kallax_cells: i.kallaxCells } : {})
+      }));
 
-      document.getElementById('conf-receipt-no').textContent = receiptNo;
-      document.getElementById('conf-coa-hash').textContent = coaHash;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'VERBUCHE & RESERVIERE IN SUPABASE...';
 
-      const itemsLines = state.cart.map(i => `- ${i.qty}x ${i.code}: ${i.title} (${(i.price * i.qty).toFixed(2)} CHF)`).join('\n');
-      const mailSubject = encodeURIComponent(`Bestellung ${receiptNo} (${payMethod.toUpperCase()}) – amZeichnen.ch`);
-      const mailBody = encodeURIComponent(
-        `Hallo Simon,\n\nich habe folgenden Sammel-Bon auf amZeichnen.ch abgerissen:\n\nBeleg-Nr.: ${receiptNo}\nCoA-Hash: ${coaHash}\nZahlungsart: ${payMethod.toUpperCase()}\n\nPositionen:\n${itemsLines}\n\nTotal: ${total.toFixed(2)} CHF\n\nLieferadresse:\n${name}\n${street}\n${zip} ${city}\nE-Mail: ${email}\n\nBitte sende mir den TWINT-Zahlungslink / die Bestätigung.\n\nBeste Grüsse\n${name}`
-      );
-      document.getElementById('btn-mailto-order').href = `mailto:simon@amzeichnen.ch?subject=${mailSubject}&body=${mailBody}`;
+      try {
+        const { data: res, error } = await supabaseClient.rpc('submit_receipt_order', {
+          p_customer_name: name,
+          p_customer_email: email,
+          p_customer_phone: phone,
+          p_street: street,
+          p_zip: zip,
+          p_city: city,
+          p_payment_method: payMethod,
+          p_customer_note: note,
+          p_dsg_accepted: dsgAccepted,
+          p_items: rpcItems
+        });
 
-      const orderSnapshot = {
-        receiptNo,
-        coaHash,
-        name,
-        email,
-        address: `${street}, CH-${zip} ${city}`,
-        payMethod,
-        items: [...state.cart],
-        subtotal,
-        shipping,
-        total
-      };
+        if (error) throw error;
 
-      document.getElementById('btn-print-order-bon').onclick = () => {
-        print80mmReceiptOrder(orderSnapshot);
-      };
+        const receiptNo = res.receipt_number;
+        const coaHash = res.coa_verification_hash;
+        const verifiedItems = Array.isArray(res.items) ? res.items : state.cart;
+        const subtotal = Number(res.subtotal_chf);
+        const shipping = Number(res.shipping_chf);
+        const total = Number(res.total_chf);
+        const hasFoils = Boolean(res.has_foil_items);
 
-      document.getElementById('checkout-form').classList.add('hidden');
-      document.getElementById('checkout-success-view').classList.remove('hidden');
+        document.getElementById('conf-receipt-no').textContent = receiptNo;
+        document.getElementById('conf-coa-hash').textContent = coaHash;
 
-      state.cart = [];
-      renderCartSlip();
+        const payText = payMethod === 'iban'
+          ? 'IBAN / Vorauskasse'
+          : (payMethod === 'atelier_pickup' ? 'Atelier-Abholung (Luzern)' : 'TWINT');
+        document.getElementById('conf-next-steps-text').textContent =
+          `Deine Bestellung wurde verbindlich unter ${receiptNo} im System verbucht und die Artikel sind für dich reserviert. Simon sendet dir in Kürze die Zahlungsangaben für ${payText} (${total.toFixed(2)} CHF) an ${email}.`;
+        document.getElementById('conf-foil-notice').classList.toggle('hidden', !hasFoils);
+
+        const itemsLines = verifiedItems.map(i => `- ${i.qty}x ${i.code}: ${i.title} (${Number(i.line_total_chf ?? (i.price * i.qty)).toFixed(2)} CHF)`).join('\n');
+        const mailSubject = encodeURIComponent(`Bestellung ${receiptNo} (${payText}) – amZeichnen.ch`);
+        const mailBody = encodeURIComponent(
+          `Hallo Simon,\n\nich habe folgende Bestellung auf amZeichnen.ch aufgegeben (im System verbucht):\n\nBeleg-Nr.: ${receiptNo}\nCoA-Hash: ${coaHash}\nZahlungsart: ${payText}\n\nPositionen:\n${itemsLines}\n\nVersand: ${shipping.toFixed(2)} CHF\nTotal: ${total.toFixed(2)} CHF\n\nAdresse:\n${name}\n${street}\n${zip} ${city}\nE-Mail: ${email}${phone ? `\nTelefon: ${phone}` : ''}${note ? `\nNotiz: ${note}` : ''}\n\nBitte sende mir die TWINT-/IBAN-Zahlungsangaben${hasFoils ? ' sowie das Gut zum Druck für die Folien' : ''}.\n\nBeste Grüsse\n${name}`
+        );
+        document.getElementById('btn-mailto-order').href = `mailto:simon@amzeichnen.ch?subject=${mailSubject}&body=${mailBody}`;
+
+        const orderSnapshot = {
+          receiptNo,
+          coaHash,
+          name,
+          email,
+          address: `${street}, CH-${zip} ${city}`,
+          payMethod: payText,
+          items: verifiedItems.map(i => ({
+            code: i.code,
+            title: i.title,
+            qty: i.qty,
+            price: Number(i.unit_price_chf ?? i.price)
+          })),
+          subtotal,
+          shipping,
+          total
+        };
+
+        document.getElementById('btn-print-order-bon').onclick = () => {
+          print80mmReceiptOrder(orderSnapshot);
+        };
+
+        document.getElementById('checkout-form').classList.add('hidden');
+        document.getElementById('checkout-success-view').classList.remove('hidden');
+
+        state.cart = [];
+        renderCartSlip();
+        await loadAllSupabaseData();
+      } catch (err) {
+        errBox.textContent = `Bestellung konnte nicht verbucht werden: ${err.message || 'Bitte Supabase-SQL (09-manual-orders-and-newsletter.sql) prüfen.'}`;
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '[ JETZT VERBINDLICH BESTELLEN & RESERVIEREN ]';
+      }
     });
 
     /* ---------------------------------------------------------------------
@@ -3437,7 +3717,16 @@
         </tr>
       `).join('');
 
-      document.getElementById('btn-lb-add-cart').onclick = () => {
+      const lbBtn = document.getElementById('btn-lb-add-cart');
+      const lbUnavailable = art.status !== 'available' || Number(art.edition_remaining) <= 0;
+      lbBtn.disabled = lbUnavailable;
+      lbBtn.textContent = art.status === 'reserved'
+        ? '[ RESERVIERT // IN ABKLÄRUNG ]'
+        : (lbUnavailable ? '[ VERKAUFT // ARCHIVIERT ]' : '[ + AUF DEN SAMMEL-BON DRUCKEN ]');
+      lbBtn.classList.toggle('opacity-50', lbUnavailable);
+      lbBtn.classList.toggle('cursor-not-allowed', lbUnavailable);
+      lbBtn.onclick = () => {
+        if (lbUnavailable) return;
         addItemToCartSlip('artwork', art.artwork_code);
         closeLightbox();
       };
@@ -3637,6 +3926,7 @@
       if (reloadAdminData) {
         await loadAllSupabaseData();
       }
+      await loadAdminOrders();
       renderAdminTables();
 
       // Falls der User gerade von Google OAuth zurückgeleitet wurde, direkt das Admin-Modal öffnen
@@ -3697,11 +3987,14 @@
     });
 
     // Admin Modal öffnen / schliessen
-    document.getElementById('btn-open-admin').addEventListener('click', () => {
+    document.getElementById('btn-open-admin').addEventListener('click', async () => {
       sound.playClick();
       document.getElementById('admin-modal').classList.remove('hidden');
       initAdminPreviewCanvas();
-      renderAdminTables();
+      if (state.isAdmin) {
+        await loadAdminOrders();
+        renderAdminTables();
+      }
     });
 
     document.getElementById('btn-close-admin').addEventListener('click', () => {
@@ -3710,7 +4003,7 @@
 
     // Admin Tabs umschalten
     document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         sound.playClick();
         const target = btn.getAttribute('data-admin-tab');
         document.querySelectorAll('.admin-tab-btn').forEach(b => {
@@ -3718,9 +4011,13 @@
         });
         btn.className = 'admin-tab-btn px-3 py-1.5 bg-neutral-800 text-white font-bold border-t border-x border-neutral-600';
 
-        ['artworks', 'products', 'workshops', 'exhibitions', 'profile', 'categories', 'translations'].forEach(tab => {
+        ['artworks', 'products', 'workshops', 'exhibitions', 'profile', 'categories', 'translations', 'orders'].forEach(tab => {
           document.getElementById(`admin-tab-${tab}`).classList.toggle('hidden', tab !== target);
         });
+
+        if (target === 'orders' && state.isAdmin) {
+          await loadAdminOrders();
+        }
       });
     });
 
@@ -4493,7 +4790,222 @@
           `).join('')}
         </div>
       `;
+
+      renderAdminOrders();
+      renderAdminSubscribers();
     }
+
+    const ORDER_STATUS_META = {
+      eingegangen:          { label: 'EINGEGANGEN',          cls: 'bg-amber-950/70 text-amber-200 border-amber-500' },
+      kontaktiert:          { label: 'KONTAKTIERT',          cls: 'bg-sky-950/70 text-sky-200 border-sky-500' },
+      bezahlung_erhalten:   { label: 'BEZAHLUNG ERHALTEN',   cls: 'bg-emerald-950/70 text-emerald-200 border-emerald-500' },
+      versendet_uebergeben: { label: 'VERSENDET / ÜBERGEBEN', cls: 'bg-indigo-950/70 text-indigo-200 border-indigo-500' },
+      abgeschlossen:        { label: 'ABGESCHLOSSEN',        cls: 'bg-neutral-800 text-emerald-300 border-emerald-700' },
+      storniert:            { label: 'STORNIERT',            cls: 'bg-red-950/70 text-red-200 border-red-700' }
+    };
+
+    async function loadAdminOrders() {
+      if (!state.isAdmin) return;
+      const [ordRes, subRes] = await Promise.all([
+        supabaseClient.from('receipt_orders').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('newsletter_subscribers').select('*').order('created_at', { ascending: false })
+      ]);
+      if (!ordRes.error) {
+        state.orders = ordRes.data || [];
+      }
+      if (!subRes.error) {
+        state.subscribers = subRes.data || [];
+      }
+      const openCount = state.orders.filter(o => o.payment_status === 'eingegangen').length;
+      const badge = document.getElementById('admin-orders-badge');
+      if (badge) {
+        badge.textContent = String(openCount);
+        badge.classList.toggle('hidden', openCount === 0);
+      }
+      renderAdminOrders();
+      renderAdminSubscribers();
+    }
+
+    function renderAdminOrders() {
+      const listEl = document.getElementById('admin-orders-list');
+      if (!listEl) return;
+
+      const filterVal = document.getElementById('admin-orders-filter')?.value || 'ALL';
+      const rows = filterVal === 'ALL'
+        ? state.orders
+        : state.orders.filter(o => o.payment_status === filterVal);
+
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div class="p-4 border border-dashed border-neutral-800 text-neutral-400 text-center">Keine Bestellungen in dieser Ansicht.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = rows.map(o => {
+        const meta = ORDER_STATUS_META[o.payment_status] || { label: (o.payment_status || '').toUpperCase(), cls: 'bg-neutral-800 text-neutral-200 border-neutral-600' };
+        const items = Array.isArray(o.items_json) ? o.items_json : [];
+        const addr = o.shipping_address || {};
+        const addrStr = [addr.street, `${addr.zip || ''} ${addr.city || ''}`.trim()].filter(Boolean).join(', ');
+        const createdStr = o.created_at ? new Date(o.created_at).toLocaleString('de-CH') : '';
+        const payLabel = o.payment_method === 'iban' ? 'IBAN' : (o.payment_method === 'atelier_pickup' ? 'ATELIER' : 'TWINT');
+        const safeId = esc(o.id);
+
+        const mailSubject = encodeURIComponent(`Deine Bestellung ${o.receipt_number} bei amZeichnen.ch`);
+        const mailBody = encodeURIComponent(
+          `Hallo ${o.customer_name || ''},\n\nvielen Dank für deine Bestellung (${o.receipt_number}) bei amZeichnen.ch über ${Number(o.total_chf).toFixed(2)} CHF.\n\n` +
+          (o.payment_method === 'iban'
+            ? `Hier sind meine Bankdaten für die Vorauskasse (IBAN):\nIBAN: CH47 0878 1000 2719 6430 0\nEmpfänger: Simon Odermatt, Reussinsel 38, 6003 Luzern\nBetrag: ${Number(o.total_chf).toFixed(2)} CHF\nVermerk: ${o.receipt_number}\n\n`
+            : (o.payment_method === 'atelier_pickup'
+              ? `Deine Reservation für die Abholung im Atelier (Reussinsel 38, 6003 Luzern) ist eingetragen. Wann passt es dir für die Übergabe?\n\n`
+              : `Du kannst den Betrag von ${Number(o.total_chf).toFixed(2)} CHF bequem per TWINT an 079 508 61 24 überweisen (Vermerk: ${o.receipt_number}).\n\n`)) +
+          (o.has_foil_items
+            ? `Da deine Bestellung Möbel-Folien enthält, sende ich dir im Anhang / separat noch das „Gut zum Druck“ zur Freigabe vor der Produktion.\n\n`
+            : '') +
+          `Beste Grüsse\nSimon Odermatt\namZeichnen.ch`
+        );
+        const mailHref = /^[^\s@<>'"\\]+@[^\s@<>'"\\]+\.[^\s@<>'"\\]+$/.test(o.customer_email || '')
+          ? `mailto:${esc(o.customer_email)}?subject=${mailSubject}&body=${mailBody}`
+          : '#';
+
+        return `
+          <div class="border border-neutral-800 bg-neutral-900/60 p-3 space-y-2.5" data-order-card="${safeId}">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-amber-300 text-xs">${esc(o.receipt_number)}</span>
+                <span class="px-1.5 py-0.5 border text-[10px] font-bold ${meta.cls}">${esc(meta.label)}</span>
+                <span class="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 text-[10px] text-neutral-300">${esc(payLabel)}</span>
+                ${o.has_foil_items ? `<span class="px-1.5 py-0.5 bg-fuchsia-950/70 border border-fuchsia-600 text-fuchsia-200 text-[10px] font-bold">📐 FOLIEN: GUT ZUM DRUCK SENDEN</span>` : ''}
+              </div>
+              <div class="text-[10px] text-neutral-400">${esc(createdStr)} • CoA: <span class="text-neutral-200">${esc(o.coa_verification_hash || '-')}</span></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+              <div class="space-y-0.5">
+                <div class="font-bold text-white">${esc(o.customer_name || '-')}</div>
+                <div class="text-neutral-300">${esc(o.customer_email || '-')}${o.customer_phone ? ` • Tel: ${esc(o.customer_phone)}` : ''}</div>
+                <div class="text-neutral-400">${esc(addrStr)}</div>
+                ${o.customer_note ? `<div class="text-amber-200 pt-1">Notiz Kunde: ${esc(o.customer_note)}</div>` : ''}
+              </div>
+              <div class="space-y-1 bg-black/30 p-2 border border-neutral-800">
+                ${items.map(it => `
+                  <div class="flex justify-between gap-2">
+                    <span class="truncate">${esc(it.qty || 1)}× [${esc(it.code)}] ${esc(it.title)}</span>
+                    <span class="shrink-0 font-bold">${Number(it.line_total_chf ?? (it.unit_price_chf * (it.qty || 1))).toFixed(2)} CHF</span>
+                  </div>
+                `).join('')}
+                <div class="border-t border-neutral-800 pt-1 flex justify-between text-neutral-400">
+                  <span>Versand: ${Number(o.shipping_chf || 0).toFixed(2)} CHF</span>
+                  <span class="text-white font-bold">TOTAL: ${Number(o.total_chf || 0).toFixed(2)} CHF</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800">
+              <select class="order-status-select px-2 py-1 bg-neutral-950 border border-neutral-700 text-white text-[11px]" data-order-id="${safeId}">
+                <option value="eingegangen" ${o.payment_status === 'eingegangen' ? 'selected' : ''}>1. Eingegangen</option>
+                <option value="kontaktiert" ${o.payment_status === 'kontaktiert' ? 'selected' : ''}>2. Kontaktiert</option>
+                <option value="bezahlung_erhalten" ${o.payment_status === 'bezahlung_erhalten' ? 'selected' : ''}>3. Bezahlung erhalten</option>
+                <option value="versendet_uebergeben" ${o.payment_status === 'versendet_uebergeben' ? 'selected' : ''}>4. Versendet / Übergeben</option>
+                <option value="abgeschlossen" ${o.payment_status === 'abgeschlossen' ? 'selected' : ''}>5. Abgeschlossen</option>
+                <option value="storniert" ${o.payment_status === 'storniert' ? 'selected' : ''}>Storniert (Bestand freigeben)</option>
+              </select>
+              <input type="text" class="order-tracking-input px-2 py-1 bg-neutral-950 border border-neutral-700 text-white text-[11px] w-36"
+                     data-order-id="${safeId}" value="${esc(o.tracking_number || '')}" placeholder="Tracking-Nr.">
+              <input type="text" class="order-note-input px-2 py-1 bg-neutral-950 border border-neutral-700 text-white text-[11px] flex-1 min-w-[140px]"
+                     data-order-id="${safeId}" value="${esc(o.admin_note || '')}" placeholder="Interne Notiz (z.B. GzD gesendet)">
+              <button type="button" class="btn-save-order-status px-2.5 py-1 bg-device-accent hover:bg-orange-600 text-white font-bold text-[11px]" data-order-id="${safeId}">
+                STATUS SPEICHERN
+              </button>
+              <a href="${mailHref}" class="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-600 text-[11px] font-bold">
+                ✉ KUNDE KONTAKTIEREN
+              </a>
+              <button type="button" class="btn-print-admin-order px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[11px] font-bold" data-order-id="${safeId}">
+                🖨️ 80mm BON
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-save-order-status').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-order-id');
+          const card = listEl.querySelector(`[data-order-card="${CSS.escape(id)}"]`);
+          const newStatus = card.querySelector('.order-status-select').value;
+          const tracking = card.querySelector('.order-tracking-input').value.trim();
+          const adminNote = card.querySelector('.order-note-input').value.trim();
+          const statusMsg = document.getElementById('admin-orders-status-msg');
+
+          if (newStatus === 'storniert' && !confirm('Bestellung wirklich stornieren und den reservierten Bestand wieder freigeben?')) {
+            return;
+          }
+
+          statusMsg.textContent = 'Speichere Bestellstatus...';
+          statusMsg.className = 'text-[11px] font-bold text-neutral-300';
+
+          const { error } = await supabaseClient.rpc('admin_update_order_status', {
+            p_order_id: id,
+            p_new_status: newStatus,
+            p_tracking_number: tracking || null,
+            p_admin_note: adminNote || null
+          });
+
+          if (error) {
+            statusMsg.textContent = `Fehler: ${error.message}`;
+            statusMsg.className = 'text-[11px] font-bold text-red-400';
+          } else {
+            statusMsg.textContent = `✓ Status aktualisiert (${newStatus}).`;
+            statusMsg.className = 'text-[11px] font-bold text-emerald-400';
+            await loadAllSupabaseData();
+            await loadAdminOrders();
+            renderAdminTables();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.btn-print-admin-order').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const o = state.orders.find(x => x.id === btn.getAttribute('data-order-id'));
+          if (!o) return;
+          const addr = o.shipping_address || {};
+          const items = Array.isArray(o.items_json) ? o.items_json : [];
+          print80mmReceiptOrder({
+            receiptNo: o.receipt_number,
+            coaHash: o.coa_verification_hash || '-',
+            name: o.customer_name || '-',
+            address: [addr.street, `${addr.zip || ''} ${addr.city || ''}`.trim()].filter(Boolean).join(', '),
+            payMethod: o.payment_method || 'twint',
+            items: items.map(i => ({
+              code: i.code,
+              title: i.title,
+              qty: i.qty || 1,
+              price: Number(i.unit_price_chf ?? 0)
+            })),
+            shipping: Number(o.shipping_chf || 0),
+            total: Number(o.total_chf || 0)
+          });
+        });
+      });
+    }
+
+    function renderAdminSubscribers() {
+      const countEl = document.getElementById('admin-subscribers-count');
+      const listEl = document.getElementById('admin-subscribers-list');
+      if (!countEl || !listEl) return;
+      countEl.textContent = `${state.subscribers.length} Abonnenten`;
+      if (state.subscribers.length === 0) {
+        listEl.innerHTML = `<div class="text-neutral-500">Noch keine Print-Log-Abonnenten in Supabase.</div>`;
+        return;
+      }
+      listEl.innerHTML = state.subscribers.map(s => `
+        <div class="flex items-center justify-between border-b border-neutral-800 py-1">
+          <span class="text-neutral-200">${esc(s.email)}</span>
+          <span class="text-neutral-500">${s.created_at ? esc(new Date(s.created_at).toLocaleDateString('de-CH')) : ''}</span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('admin-orders-filter')?.addEventListener('change', renderAdminOrders);
+    document.getElementById('btn-refresh-orders')?.addEventListener('click', loadAdminOrders);
 
     document.getElementById('btn-reset-artwork-form').addEventListener('click', () => {
       isEditingArtwork = false;
@@ -4865,22 +5377,76 @@
       document.getElementById('tape-meter').textContent = `${meters}m`;
     });
 
-    // Print-Log Newsletter Formular
-    document.getElementById('form-print-log').addEventListener('submit', (e) => {
+    // Print-Log Newsletter Formular (echte Speicherung in Supabase)
+    document.getElementById('form-print-log').addEventListener('submit', async (e) => {
       e.preventDefault();
       sound.playClick();
       sound.playStep(320);
-      document.getElementById('print-log-feedback').classList.remove('hidden');
-      document.getElementById('print-log-email').value = '';
+
+      const emailInput = document.getElementById('print-log-email');
+      const dsgCheck = document.getElementById('print-log-dsg');
+      const feedback = document.getElementById('print-log-feedback');
+      const submitBtn = document.getElementById('btn-print-log-submit');
+      const email = emailInput.value.trim();
+
+      submitBtn.disabled = true;
+      try {
+        const { error } = await supabaseClient.rpc('subscribe_print_log', {
+          p_email: email,
+          p_dsg_accepted: Boolean(dsgCheck?.checked)
+        });
+        if (error) throw error;
+        feedback.textContent = '✓ EINGETRAGEN: DEIN ERSTER LABOR-BELEG FOLGT BEIM NÄCHSTEN DROP.';
+        feedback.className = 'text-[11px] font-mono font-bold text-emerald-700 mt-1.5';
+        feedback.classList.remove('hidden');
+        emailInput.value = '';
+        if (dsgCheck) dsgCheck.checked = false;
+      } catch (err) {
+        feedback.textContent = `Fehler beim Eintragen: ${err.message || 'Bitte Supabase-SQL prüfen.'}`;
+        feedback.className = 'text-[11px] font-mono font-bold text-red-700 mt-1.5';
+        feedback.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+      }
     });
 
-    // Direktlink per URL-Parameter (?id=K0064 oder #admin)
+    // Rechtliches Modal (Impressum & Datenschutz revDSG)
+    function openLegalModal(tab = 'impressum') {
+      const isDsg = tab === 'dsg';
+      document.getElementById('legal-content-impressum').classList.toggle('hidden', isDsg);
+      document.getElementById('legal-content-dsg').classList.toggle('hidden', !isDsg);
+      document.getElementById('tab-btn-impressum').className = isDsg
+        ? 'px-3 py-1.5 border border-thermal-ink font-bold hover:bg-black/10'
+        : 'px-3 py-1.5 border border-thermal-ink font-bold bg-neutral-900 text-white';
+      document.getElementById('tab-btn-dsg').className = isDsg
+        ? 'px-3 py-1.5 border border-thermal-ink font-bold bg-neutral-900 text-white'
+        : 'px-3 py-1.5 border border-thermal-ink font-bold hover:bg-black/10';
+      document.getElementById('legal-modal').classList.remove('hidden');
+    }
+
+    document.querySelectorAll('[data-open-legal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.playClick();
+        openLegalModal(btn.getAttribute('data-open-legal'));
+      });
+    });
+    document.getElementById('tab-btn-impressum').addEventListener('click', () => openLegalModal('impressum'));
+    document.getElementById('tab-btn-dsg').addEventListener('click', () => openLegalModal('dsg'));
+    document.getElementById('btn-close-legal').addEventListener('click', () => {
+      document.getElementById('legal-modal').classList.add('hidden');
+    });
+
+    // Direktlink per URL-Parameter (?id=K0064, ?legal=impressum|dsg oder #admin)
     function handleDeepLinks() {
       const params = new URLSearchParams(window.location.search);
       const idParam = params.get('id');
       if (idParam) {
         const art = state.artworks.find(a => a.artwork_code.toUpperCase() === idParam.toUpperCase());
         if (art) openLightbox(art);
+      }
+      const legalParam = params.get('legal');
+      if (legalParam === 'impressum' || legalParam === 'dsg') {
+        openLegalModal(legalParam);
       }
       if (window.location.hash === '#admin' || params.get('admin') === '1') {
         document.getElementById('admin-modal').classList.remove('hidden');
