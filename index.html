@@ -284,10 +284,10 @@
   <header id="printer-device" class="w-full bg-device-shell border-b-4 border-device-shellDark shadow-device z-30 flex flex-col items-center shrink-0 relative transition-transform">
 
     <!-- Top-Bar: Modell-Kennung, OLED-Screen & System-Schalter -->
-    <div class="w-full max-w-6xl px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-neutral-800">
+    <div class="w-full max-w-6xl px-3 sm:px-5 py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 text-neutral-800">
 
       <!-- Links: Logo & Modell-Typenschild -->
-      <div class="flex items-center space-x-2.5 cursor-pointer" id="brand-home-trigger" title="Zurück zum Rollenanfang">
+      <div class="flex items-center space-x-2.5 cursor-pointer shrink-0 whitespace-nowrap" id="brand-home-trigger" title="Zurück zum Rollenanfang">
         <div class="w-8 h-8 rounded bg-[#F4F4F0] flex items-center justify-center p-0.5 shadow-md border border-black/20 overflow-hidden shrink-0">
           <img src="./assets/logo-si.png" alt="amZeichnen.ch Logo" class="w-full h-full object-contain">
         </div>
@@ -297,17 +297,16 @@
             <span class="text-neutral-400">•</span>
             <span>LUZERN / BERN</span>
           </div>
-          <div class="text-xs sm:text-sm font-bold tracking-tight text-neutral-900 flex items-center gap-1.5">
+          <div class="text-xs xl:text-sm font-bold tracking-tight text-neutral-900 flex items-center gap-1.5">
             <span data-i18n="terminal.model_name">TP-652 CONTINUOUS // ATELIER SIMON</span>
-            <span class="text-[9px] bg-neutral-900 text-white px-1.5 py-0.5 rounded-sm font-mono">203 DPI</span>
           </div>
         </div>
       </div>
 
       <!-- Mitte: Retro OLED Status-Display -->
-      <div class="bg-device-lcd px-3 py-1 rounded border-2 border-neutral-700 shadow-inner flex items-center space-x-2.5 font-screen text-device-lcdText tracking-widest text-xs sm:text-sm">
+      <div class="bg-device-lcd px-2.5 py-1 rounded border-2 border-neutral-700 shadow-inner flex items-center space-x-2 font-screen text-device-lcdText tracking-wider text-xs xl:text-sm whitespace-nowrap">
         <div class="flex items-center gap-1.5">
-          <span id="lcd-status-dot" class="w-2 h-2 rounded-full bg-device-lcdText shadow-[0_0_8px_#62d681]"></span>
+          <span id="lcd-status-dot" class="w-2 h-2 rounded-full bg-device-lcdText shadow-[0_0_8px_#62d681] shrink-0"></span>
           <span id="lcd-status-text" data-i18n="terminal.status_ready">BEREIT // ROLLE EINGEFÄDELT</span>
         </div>
         <span class="text-neutral-600">|</span>
@@ -321,7 +320,7 @@
       </div>
 
       <!-- Rechts: Hardware-Kippschalter (Sound, Dunkelkammer, Sprache, Feed, Admin) -->
-      <div class="flex items-center space-x-1.5">
+      <div class="flex items-center space-x-1.5 shrink-0 whitespace-nowrap">
         <!-- Sprach-Umschalter DE / EN -->
         <button id="btn-toggle-lang" class="px-2 py-1 rounded bg-neutral-200 hover:bg-white border border-neutral-400 text-neutral-900 text-[11px] font-bold transition-all shadow-sm" title="Sprache wechseln (DE / EN)">
           <span id="lang-label">DE</span>
@@ -1941,8 +1940,8 @@
       name: 'Simon',
       tagline: 'Atelier amZeichnen.ch // Analoges Labor & Endlos-Archiv',
       location: 'Luzern / Bern (Schweiz)',
-      bio_de: 'Ich arbeite an der Schnittstelle von entschleunigtem, analogem Handwerk und technischer Minimal-Ästhetik: mehrschichtige Farbstift-Originale auf Papier und Holzpanels, lebensgrosse Cyanotypie-Sonnendrucke, selbstgebaute Lochkameras und halbjährige Solargraphien.',
-      bio_en: 'Working at the intersection of slow analog craft and technical minimalism.',
+      bio_de: 'Meine Bilder sind ein Abbild meines Innersten – von dem, was sonst ungesagt bleibt. Geboren 1970 in Luzern, suche ich seit 2022 in analogen Techniken wie Farbstift, Cyanotypie und Solargraphie die Verbindung aus zeichnerischer Schärfe und malerischer Dichte. Die Farben auf Papier sind dabei so intensiv wie mein inneres Erleben. Meine Arbeiten sollen dich anregen, nicht bloss auf einen leuchtenden Screen zu schauen, sondern den Blick nach innen zu richten – als Auslöser, der es erlaubt, dich selbst wahrzunehmen und deine eigenen Farben zu sehen.',
+      bio_en: 'My works are a reflection of my innermost self — of what otherwise remains unsaid. Born in 1970 in Lucerne, since 2022 I have been exploring analog techniques such as colored pencil, cyanotype, and solargraphy, seeking the balance between graphic precision and painterly density. The colors on paper are as intense as my inner experience. My art is meant to invite you not just to look at a glowing screen, but to turn your gaze inward — as a spark that allows you to sense yourself and see your own colors.',
       focus_text: 'Farbstift-Originale • Fine-Art-Prints • Cyanotypie • Pinhole & Solargraphie • DIY-Kits & Workshops',
       email: 'simon@amzeichnen.ch',
       instagram_handle: '@simon.amZeichnen',
