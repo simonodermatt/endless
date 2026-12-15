@@ -4,8 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>amZeichnen.ch — KALLAX & Möbel-Folien Zuschnitt-Studio</title>
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -1065,6 +1069,24 @@ ${rects}
     const SUPABASE_ANON_KEY = 'sb_publishable_F3GwkNPvWDwH6IYXIkZM6g_8PHuX4vI';
     let supabaseArtworks = [];
 
+    function esc(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function isSafeImageUrl(url) {
+      const s = String(url ?? '').trim();
+      if (!s || /['"\\<>\s]/.test(s)) return false;
+      if (/^https?:\/\//i.test(s)) return true;
+      if (s.startsWith('/') && !s.startsWith('//')) return true;
+      return false;
+    }
+
     async function loadArtworksFromSupabase() {
       const sel = document.getElementById('supabase-art-select');
       const statusEl = document.getElementById('supabase-load-status');
@@ -1088,7 +1110,7 @@ ${rects}
         }
 
         sel.innerHTML = supabaseArtworks.map(a =>
-          `<option value="${a.artwork_code}">${a.artwork_code} — ${a.title_de}</option>`
+          `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
         ).join('');
         statusEl.textContent = `✓ ${supabaseArtworks.length} Werke aus Supabase bereit.`;
       } catch (err) {
@@ -1104,6 +1126,10 @@ ${rects}
       if (!art) return;
 
       const url = art.image_hd_url || art.image_color_url;
+      if (!isSafeImageUrl(url)) {
+        statusEl.textContent = `Ungültige Bild-URL für ${art.artwork_code}.`;
+        return;
+      }
       const fullUrl = url.startsWith('/') ? `${SUPABASE_URL}${url}` : url;
       statusEl.textContent = `Lade ${art.artwork_code}...`;
 

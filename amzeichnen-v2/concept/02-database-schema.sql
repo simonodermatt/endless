@@ -11,14 +11,17 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- 2. HILFSFUNKTIONEN & ADMIN-ZUGRIFFSSTEUERUNG
 -- ============================================================================
 
--- Automatischer Timestamp-Trigger für updated_at
+-- Automatischer Timestamp-Trigger für updated_at (fester search_path)
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 BEGIN
-  NEW.updated_at = NOW();
+  NEW.updated_at = pg_catalog.now();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- Tabelle für autorisierte Admin-Benutzer (verknüpft mit auth.users)
 CREATE TABLE IF NOT EXISTS public.admin_users (
@@ -32,15 +35,21 @@ ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 
 -- Sicherheitsfunktion: Prüft, ob der aktuell eingeloggte User ein Admin ist
 CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN AS $$
-BEGIN
-  RETURN EXISTS (
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
     SELECT 1
     FROM public.admin_users
     WHERE user_id = auth.uid()
   );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 
 -- Admin darf die admin_users Tabelle lesen
 DROP POLICY IF EXISTS "Admins can view admin_users" ON public.admin_users;
@@ -462,14 +471,14 @@ CREATE POLICY "Admins have full access to receipt_orders"
 -- 10. SUPABASE STORAGE BUCKETS & STORAGE RLS POLICIES
 -- ============================================================================
 
--- Öffentlicher Bucket für 1-Bit-Dither-PNGs & WebP-Vorschaubilder
+-- Öffentlicher Bucket für 1-Bit-Dither-PNGs & WebP-Vorschaubilder (ohne SVG)
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'public-artworks',
   'public-artworks',
   true,
   10485760, -- 10 MB Limit pro Datei
-  ARRAY['image/png', 'image/webp', 'image/jpeg', 'image/svg+xml']
+  ARRAY['image/png', 'image/webp', 'image/jpeg']
 )
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
@@ -490,12 +499,8 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- Storage RLS: Öffentlicher Lesezugriff auf 'public-artworks'
+-- Hinweis: Kein anonymer SELECT auf storage.objects nötig; Public-Bucket-URLs funktionieren ohne Directory-Listing.
 DROP POLICY IF EXISTS "Public read access for public-artworks" ON storage.objects;
-CREATE POLICY "Public read access for public-artworks"
-  ON storage.objects FOR SELECT
-  TO anon, authenticated
-  USING (bucket_id = 'public-artworks');
 
 -- Storage RLS: Admin Schreib-/Löschzugriff auf 'public-artworks'
 DROP POLICY IF EXISTS "Admin full access for public-artworks" ON storage.objects;

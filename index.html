@@ -6,11 +6,17 @@
   <title>amZeichnen.ch — TP-652 Endlos-Thermodrucker Atelier & Labor • Simon</title>
   <meta name="description" content="amZeichnen.ch – Physische Originalzeichnungen, Cyanotypie, Pinhole-Fotografie, Solargraphie, DIY-Kameras & Workshops im Raum Luzern / Bern.">
 
+  <!-- Favicons & App Icons -->
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Supabase JS v2 CDN (gepinnte Version mit SRI) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 
   <!-- Monospace & Retro Display Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,8 +288,8 @@
 
       <!-- Links: Logo & Modell-Typenschild -->
       <div class="flex items-center space-x-2.5 cursor-pointer" id="brand-home-trigger" title="Zurück zum Rollenanfang">
-        <div class="w-8 h-8 rounded bg-device-accent flex items-center justify-center font-bold text-white text-sm shadow-md border border-black/20">
-          S
+        <div class="w-8 h-8 rounded bg-[#F4F4F0] flex items-center justify-center p-0.5 shadow-md border border-black/20 overflow-hidden shrink-0">
+          <img src="./assets/logo-si.png" alt="amZeichnen.ch Logo" class="w-full h-full object-contain">
         </div>
         <div>
           <div class="text-[9px] uppercase tracking-widest text-neutral-600 font-bold flex items-center gap-1.5">
@@ -848,25 +854,30 @@
       </div>
 
       <!-- =================================================================
-           5B. EINGELOGGTE ADMIN-ARBEITSFLÄCHE (COCKPIT)
+           5A-2. KEIN ADMIN-ZUGRIFF (ANGEMELDETER USER OHNE ADMIN-ROLLE)
            ================================================================= -->
-      <div id="admin-workspace-view" class="hidden flex-1 flex flex-col overflow-hidden">
-
-        <!-- Hinweis-Banner, falls Google-User noch nicht in public.admin_users eingetragen ist -->
-        <div id="admin-rls-warning" class="hidden px-4 py-2.5 bg-amber-950/80 border-b border-amber-600 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <b>FAST FERTIG (RLS SCHREIBRECHTE):</b> Dein Google-Konto (<span id="rls-user-email" class="underline"></span>) ist angemeldet, muss aber noch einmalig in <code>public.admin_users</code> freigeschaltet werden:
-            <code id="rls-sql-snippet" class="block mt-1 p-1.5 bg-black/60 text-emerald-300 text-[11px] select-all"></code>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btn-copy-rls-sql" type="button" class="px-2.5 py-1 bg-amber-500 text-black font-bold text-[11px]">
-              SQL KOPIEREN
-            </button>
-            <button id="btn-recheck-admin" type="button" class="px-2.5 py-1 bg-neutral-800 text-white border border-neutral-600 font-bold text-[11px]">
+      <div id="admin-unauthorized-view" class="hidden p-6 sm:p-10 flex-1 overflow-y-auto flex flex-col items-center justify-center">
+        <div class="max-w-md w-full bg-neutral-950 border border-red-800/80 p-6 space-y-4">
+          <div class="text-[10px] text-red-400 font-bold tracking-widest">ZUGRIFF VERWEIGERT // RLS</div>
+          <h2 class="text-base font-bold text-white">KEINE ADMIN-BERECHTIGUNG</h2>
+          <p class="text-xs text-neutral-300 leading-relaxed">
+            Das angemeldete Konto (<span id="unauth-user-email" class="font-bold text-amber-300"></span>) ist nicht als Administrator in <code>public.admin_users</code> autorisiert.
+          </p>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="btn-recheck-admin" type="button" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 font-bold text-[11px]">
               ERNEUT PRÜFEN
+            </button>
+            <button id="btn-unauth-logout" type="button" class="px-3 py-1.5 bg-red-950/70 hover:bg-red-800 text-red-200 border border-red-700 font-bold text-[11px]">
+              ABMELDEN
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- =================================================================
+           5B. EINGELOGGTE ADMIN-ARBEITSFLÄCHE (COCKPIT)
+           ================================================================= -->
+      <div id="admin-workspace-view" class="hidden flex-1 flex flex-col overflow-hidden">
 
         <!-- Admin Navigation Tabs -->
         <div class="px-4 pt-2 bg-neutral-950 border-b border-neutral-800 flex flex-wrap gap-1.5 text-xs shrink-0">
@@ -1508,6 +1519,49 @@
         detectSessionInUrl: true
       }
     });
+
+    /* ---------------------------------------------------------------------
+       1B. SECURITY HELPERS (HTML-ESCAPING & URL-VALIDIERUNG)
+       --------------------------------------------------------------------- */
+    function esc(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function isAllowedImgUrl(url) {
+      const s = String(url ?? '').trim();
+      if (!s || /['"\\<>\s]/.test(s)) return false;
+      if (/^https?:\/\//i.test(s)) return true;
+      if (s.startsWith('/') && !s.startsWith('//')) return true;
+      if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return true;
+      return false;
+    }
+
+    function safeImgSrcAttr(url, fallback = '') {
+      const s = String(url ?? '').trim();
+      if (isAllowedImgUrl(s)) return esc(s);
+      return isAllowedImgUrl(fallback) ? esc(fallback) : '';
+    }
+
+    function safeHref(url) {
+      const s = String(url ?? '').trim();
+      if (!s || /['"\\<>\s]/.test(s)) return '#';
+      if (/^https?:\/\//i.test(s) || (s.startsWith('/') && !s.startsWith('//'))) return esc(s);
+      return '#';
+    }
+
+    function safeMailto(email) {
+      const s = String(email ?? '').trim();
+      if (/^[^\s@<>'"\\]+@[^\s@<>'"\\]+\.[^\s@<>'"\\]+$/.test(s)) {
+        return `mailto:${esc(s)}`;
+      }
+      return '#';
+    }
 
     /* ---------------------------------------------------------------------
        2. SYNTHETISIERTE WEB AUDIO ENGINE (STEPPER MOTOR, CLICK & TEAR)
@@ -2182,9 +2236,6 @@
 
     function getVisualPairForItem(item) {
       const key = item.artwork_code || item.sku || item.workshop_code || 'ITEM';
-      const hasRealExternalUrl = (url) =>
-        typeof url === 'string' &&
-        (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'));
 
       if (!state.ditherCache[key]) {
         const procColor = renderProceduralColorCanvas(item, 480, 360);
@@ -2193,11 +2244,13 @@
         state.ditherCache[key] = procDither.toDataURL('image/png');
       }
 
+      const fallbackDither = state.ditherCache[key];
+      const fallbackColor = state.colorPreviewCache[key];
       return {
-        ditherSrc: hasRealExternalUrl(item.image_dither_url) ? item.image_dither_url : state.ditherCache[key],
-        colorSrc: hasRealExternalUrl(item.image_color_url) ? item.image_color_url : state.colorPreviewCache[key],
-        fallbackDither: state.ditherCache[key],
-        fallbackColor: state.colorPreviewCache[key]
+        ditherSrc: safeImgSrcAttr(item.image_dither_url, fallbackDither),
+        colorSrc: safeImgSrcAttr(item.image_color_url, fallbackColor),
+        fallbackDither: safeImgSrcAttr(fallbackDither),
+        fallbackColor: safeImgSrcAttr(fallbackColor)
       };
     }
 
@@ -2280,7 +2333,7 @@
       const hasPinhole = state.artworks.some(a => a.category === 'pinhole' || a.category === 'solargraphy');
       const hasKits = state.products.some(p => p.is_published !== false);
       const hasWorkshops = state.workshops.some(w => w.is_published !== false);
-      const hasExhibitions = state.exhibitions.length > 0;
+      const hasExhibitions = state.exhibitions.some(e => e.is_published !== false);
       const hasAbout = Boolean(state.profile && state.profile.is_published !== false);
 
       const visibilityMap = {
@@ -2356,7 +2409,7 @@
       const currentVal = sel.value;
       sel.innerHTML = state.categories
         .filter(c => c.is_active !== false)
-        .map(c => `<option value="${c.slug}">${c.name_de} [${c.prefix}]</option>`)
+        .map(c => `<option value="${esc(c.slug)}">${esc(c.name_de)} [${esc(c.prefix)}]</option>`)
         .join('');
       if (currentVal && state.categories.some(c => c.slug === currentVal)) {
         sel.value = currentVal;
@@ -2368,7 +2421,7 @@
       if (!sel) return;
       const years = [...new Set(state.artworks.map(getArtworkYear))].sort((a, b) => b - a);
       const prev = state.activeYear || 'ALL';
-      sel.innerHTML = `<option value="ALL">JAHR: ALLE</option>` + years.map(y => `<option value="${y}">JAHR: ${y}</option>`).join('');
+      sel.innerHTML = `<option value="ALL">JAHR: ALLE</option>` + years.map(y => `<option value="${esc(y)}">JAHR: ${esc(y)}</option>`).join('');
       sel.value = years.map(String).includes(String(prev)) ? String(prev) : 'ALL';
     }
 
@@ -2399,8 +2452,8 @@
           const isActive = state.activeCategoryPill === c.slug;
           const label = state.lang === 'en' ? (c.name_en || c.name_de) : c.name_de;
           return `
-            <button data-cat="${c.slug}" class="cat-pill px-2 py-0.5 border border-thermal-ink font-mono text-[10px] transition-colors ${isActive ? 'bg-device-accent text-white font-bold border-device-accent' : 'hover:bg-black/10'}">
-              [${c.prefix}] ${label}
+            <button data-cat="${esc(c.slug)}" class="cat-pill px-2 py-0.5 border border-thermal-ink font-mono text-[10px] transition-colors ${isActive ? 'bg-device-accent text-white font-bold border-device-accent' : 'hover:bg-black/10'}">
+              [${esc(c.prefix)}] ${esc(label)}
             </button>
           `;
         }).join('');
@@ -2454,9 +2507,9 @@
       bar.innerHTML = seriesEntries.map(s => {
         const isActive = state.activeSeries === s.code;
         return `
-          <button data-series="${s.code}"
+          <button data-series="${esc(s.code)}"
             class="series-pill px-2 py-0.5 border border-thermal-ink font-mono text-[10px] transition-colors ${isActive ? 'bg-neutral-900 text-white font-bold' : 'hover:bg-black/10'}">
-            ${s.name} (${s.count})
+            ${esc(s.name)} (${s.count})
           </button>
         `;
       }).join('');
@@ -2492,34 +2545,38 @@
       const framingText = getFramingDisplay(art);
 
       const statusBadge = isSold
-        ? `<span class="px-1.5 py-0.5 border border-thermal-ink font-bold text-[10px] line-through opacity-75">[ ${t('receipt.sold_stamp', 'VERGRIFFEN // IM ARCHIV')} ]</span>`
-        : `<span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold text-[10px]">[ ${art.edition_type === 'limited_edition' ? `EDITION ${art.edition_remaining}/${art.edition_size}` : 'UNIKAT VERFÜGBAR'} ]</span>`;
+        ? `<span class="px-1.5 py-0.5 border border-thermal-ink font-bold text-[10px] line-through opacity-75">[ ${esc(t('receipt.sold_stamp', 'VERGRIFFEN // IM ARCHIV'))} ]</span>`
+        : `<span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold text-[10px]">[ ${art.edition_type === 'limited_edition' ? `EDITION ${esc(art.edition_remaining)}/${esc(art.edition_size)}` : 'UNIKAT VERFÜGBAR'} ]</span>`;
+
+      const safeCode = esc(art.artwork_code);
+      const safeTitle = esc(title);
+      const safeDesc = esc(desc);
 
       return `
         <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50 relative">
           <!-- Beleg-Kopf -->
           <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono border-b border-thermal-ink pb-1.5">
             <div>
-              <span class="font-bold">WERK-ID: ${art.artwork_code}</span>
-              <span class="text-thermal-faded ml-2">// ${(catMeta.name_de || art.category).toUpperCase()}</span>
-              <span class="text-thermal-faded ml-2">• ${artDate}</span>
+              <span class="font-bold">WERK-ID: ${safeCode}</span>
+              <span class="text-thermal-faded ml-2">// ${esc((catMeta.name_de || art.category).toUpperCase())}</span>
+              <span class="text-thermal-faded ml-2">• ${esc(artDate)}</span>
             </div>
             ${statusBadge}
           </div>
 
           <!-- 1-Bit Dither zu Echtfarbe Interaktions-Bühne -->
           <div class="chemical-stage my-2.5 border border-thermal-ink aspect-[4/3] cursor-pointer group ${developedClass}"
-               data-art-code="${art.artwork_code}">
+               data-art-code="${safeCode}">
             <!-- 1-Bit Dither Layer (Standard im Feed) -->
             <img src="${visuals.ditherSrc}"
                  onerror="this.onerror=null;this.src='${visuals.fallbackDither}';"
-                 alt="${title} (1-Bit Thermo Dither)"
+                 alt="${safeTitle} (1-Bit Thermo Dither)"
                  class="w-full h-full object-cover pixelated">
 
             <!-- Echtfarb-Layer (Entwickelt sich bei Hover / Tap) -->
             <img src="${visuals.colorSrc}"
                  onerror="this.onerror=null;this.src='${visuals.fallbackColor}';"
-                 alt="${title} (Original Echtfarbe)"
+                 alt="${safeTitle} (Original Echtfarbe)"
                  loading="lazy"
                  class="color-layer">
 
@@ -2527,19 +2584,19 @@
 
             <!-- HUD-Overlay oben links auf dem Bild -->
             <div class="absolute top-2 left-2 px-2 py-0.5 bg-black/80 text-white font-mono text-[9px] tracking-wider">
-              [ ${art.artwork_code} ] • ${artDate}
+              [ ${safeCode} ] • ${esc(artDate)}
             </div>
 
             <!-- Interaktions-Buttons unten auf dem Bild -->
             <div class="absolute bottom-2 inset-x-2 flex items-center justify-between gap-1 pointer-events-none">
               <button type="button"
                 class="btn-toggle-develop pointer-events-auto px-2 py-1 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[10px] font-bold border border-white/20 shadow"
-                data-art-code="${art.artwork_code}">
-                ${t('receipt.develop_btn', '[ ◐ IN ECHTFARBE BELICHTEN ]')}
+                data-art-code="${safeCode}">
+                ${esc(t('receipt.develop_btn', '[ ◐ IN ECHTFARBE BELICHTEN ]'))}
               </button>
               <button type="button"
                 class="btn-open-lightbox pointer-events-auto px-2 py-1 bg-neutral-900/90 hover:bg-white hover:text-black text-white font-mono text-[10px] font-bold border border-white/20 shadow"
-                data-art-code="${art.artwork_code}">
+                data-art-code="${safeCode}">
                 [ 🔍 LEUCHTKASTEN ]
               </button>
             </div>
@@ -2547,9 +2604,9 @@
 
           <!-- Werk-Titel & Kurztext -->
           <div class="mt-2">
-            <div class="text-[10px] font-mono text-thermal-faded uppercase">${art.series_name || 'Atelier-Archiv'}</div>
-            <h3 class="text-sm sm:text-base font-bold tracking-tight mt-0.5">${title}</h3>
-            ${desc ? `<p class="text-xs text-thermal-faded mt-1 leading-snug">${desc}</p>` : ''}
+            <div class="text-[10px] font-mono text-thermal-faded uppercase">${esc(art.series_name || 'Atelier-Archiv')}</div>
+            <h3 class="text-sm sm:text-base font-bold tracking-tight mt-0.5">${safeTitle}</h3>
+            ${safeDesc ? `<p class="text-xs text-thermal-faded mt-1 leading-snug">${safeDesc}</p>` : ''}
           </div>
 
           <!-- Technische Datenblatt-Tabelle (1px solid Brutalism) -->
@@ -2557,24 +2614,24 @@
             <tbody>
               <tr>
                 <th class="w-1/3 bg-black/[0.04]">ERSTELLUNGSDATUM</th>
-                <td>${artDate} (${getArtworkYear(art)})</td>
+                <td>${esc(artDate)} (${esc(getArtworkYear(art))})</td>
               </tr>
               <tr>
                 <th class="bg-black/[0.04]">MEDIUM / TECHNIK</th>
-                <td>${art.medium}</td>
+                <td>${esc(art.medium)}</td>
               </tr>
               <tr>
                 <th class="bg-black/[0.04]">FORMAT & MATERIAL</th>
-                <td>${art.dimensions_mm}${art.format_label ? ` (${art.format_label})` : ''} • ${materialText}</td>
+                <td>${esc(art.dimensions_mm)}${art.format_label ? ` (${esc(art.format_label)})` : ''} • ${esc(materialText)}</td>
               </tr>
               <tr>
                 <th class="bg-black/[0.04]">RAHMUNG</th>
-                <td class="font-bold">${framingText}</td>
+                <td class="font-bold">${esc(framingText)}</td>
               </tr>
               ${art.aperture || art.coordinates ? `
               <tr>
                 <th class="bg-black/[0.04]">OPTIK & KOORDINATEN</th>
-                <td>${art.aperture || ''} ${art.coordinates ? `• ${art.coordinates}` : ''}</td>
+                <td>${esc(art.aperture || '')} ${art.coordinates ? `• ${esc(art.coordinates)}` : ''}</td>
               </tr>` : ''}
               <tr>
                 <th class="bg-black/[0.04]">ZERTIFIZIERUNG</th>
@@ -2599,8 +2656,8 @@
               <button type="button"
                 class="btn-add-to-cart px-3.5 py-2 bg-neutral-900 hover:bg-device-accent text-white font-bold text-[11px] tracking-wide transition-colors shadow-sm"
                 data-item-type="artwork"
-                data-item-code="${art.artwork_code}">
-                ${t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]')}
+                data-item-code="${safeCode}">
+                ${esc(t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]'))}
               </button>
             `}
           </div>
@@ -2635,6 +2692,7 @@
       const extraTotal = selectedEntries.length * extraPricePerInsert;
       const finalPrice = Number(prod.price_chf) + extraTotal;
 
+      const safeSku = esc(prod.sku);
       let gridHtml = '';
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -2649,7 +2707,7 @@
           gridHtml += `
             <button type="button"
               class="kallax-cell-btn px-1 py-2 border text-[9px] font-mono transition-colors ${cls}"
-              data-kallax-sku="${prod.sku}"
+              data-kallax-sku="${safeSku}"
               data-cell-key="${key}">
               R${r + 1}C${c + 1}<br>${label}
             </button>
@@ -2667,10 +2725,10 @@
       return {
         finalPrice,
         html: `
-          <div class="mt-2.5 p-2.5 border border-thermal-ink bg-black/[0.03] font-mono text-[10px] space-y-2" data-kallax-box="${prod.sku}">
+          <div class="mt-2.5 p-2.5 border border-thermal-ink bg-black/[0.03] font-mono text-[10px] space-y-2" data-kallax-box="${safeSku}">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-bold">KALLAX TÜREN / BOXEN KONFIGURATOR:</span>
-              <select class="kallax-size-select px-1.5 py-0.5 bg-thermal-paper border border-thermal-ink font-bold text-[10px]" data-kallax-sku="${prod.sku}">
+              <select class="kallax-size-select px-1.5 py-0.5 bg-thermal-paper border border-thermal-ink font-bold text-[10px]" data-kallax-sku="${safeSku}">
                 <option value="2x2" ${cfg.size === '2x2' ? 'selected' : ''}>KALLAX 2×2</option>
                 <option value="2x4" ${cfg.size === '2x4' ? 'selected' : ''}>KALLAX 2×4</option>
                 <option value="4x2" ${cfg.size === '4x2' ? 'selected' : ''}>KALLAX 4×2</option>
@@ -2685,7 +2743,7 @@
               ${gridHtml}
             </div>
             <div class="text-[9px] pt-1 border-t border-dotted border-thermal-ink/40">
-              <b>AUSWAHL:</b> ${summaryText}
+              <b>AUSWAHL:</b> ${esc(summaryText)}
             </div>
           </div>
         `
@@ -2694,30 +2752,32 @@
 
     function renderProductReceiptCard(prod) {
       const title = state.lang === 'en' ? (prod.title_en || prod.title_de) : prod.title_de;
+      const safeTitle = esc(title);
+      const safeSku = esc(prod.sku);
       const visuals = getVisualPairForItem(prod);
-      const contentsHtml = (prod.contents_list || []).map(c => `<li>• ${c}</li>`).join('');
+      const contentsHtml = (prod.contents_list || []).map(c => `<li>• ${esc(c)}</li>`).join('');
       const isKallax = isKallaxFoilProduct(prod);
       const kallaxUi = isKallax ? renderKallaxMiniConfigurator(prod) : null;
       const displayPrice = kallaxUi ? kallaxUi.finalPrice : Number(prod.price_chf);
 
       return `
-        <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50" data-product-card="${prod.sku}">
+        <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50" data-product-card="${safeSku}">
           <div class="flex items-center justify-between text-[10px] font-mono border-b border-thermal-ink pb-1.5">
-            <span class="font-bold">SKU: ${prod.sku} // HARDWARE & EDITION</span>
+            <span class="font-bold">SKU: ${safeSku} // HARDWARE & EDITION</span>
             <span class="px-1.5 py-0.5 bg-amber-400/30 border border-thermal-ink font-bold">
-              [ LAGER: ${prod.stock_quantity} STK. ]
+              [ LAGER: ${esc(prod.stock_quantity)} STK. ]
             </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 my-2.5 items-center">
             <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
-              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${title}">
-              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${title}">
+              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
+              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
             </div>
             <div class="sm:col-span-3 space-y-1.5">
-              <div class="text-[10px] font-mono text-thermal-faded uppercase">${prod.subtitle_de || prod.product_type}</div>
-              <h3 class="text-sm font-bold">${title}</h3>
-              <p class="text-xs text-thermal-faded leading-snug">${prod.description_de}</p>
+              <div class="text-[10px] font-mono text-thermal-faded uppercase">${esc(prod.subtitle_de || prod.product_type)}</div>
+              <h3 class="text-sm font-bold">${safeTitle}</h3>
+              <p class="text-xs text-thermal-faded leading-snug">${esc(prod.description_de)}</p>
               ${contentsHtml ? `
                 <div class="pt-1">
                   <div class="text-[10px] font-mono font-bold">BAUTEILE / LIEFERUMFANG AUF DEM BON:</div>
@@ -2731,14 +2791,14 @@
 
           <div class="mt-2 pt-2 border-t border-thermal-ink flex items-center justify-between font-mono">
             <div>
-              <span class="text-sm font-bold" data-prod-price-for="${prod.sku}">${displayPrice.toFixed(2)} CHF</span>
-              <span class="text-[10px] text-thermal-faded block">Mass: ${prod.dimensions_mm || 'Standard'}</span>
+              <span class="text-sm font-bold" data-prod-price-for="${safeSku}">${displayPrice.toFixed(2)} CHF</span>
+              <span class="text-[10px] text-thermal-faded block">Mass: ${esc(prod.dimensions_mm || 'Standard')}</span>
             </div>
             <button type="button"
               class="btn-add-to-cart px-3.5 py-2 bg-neutral-900 hover:bg-device-accent text-white font-bold text-[11px] transition-colors"
               data-item-type="product"
-              data-item-code="${prod.sku}">
-              ${t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]')}
+              data-item-code="${safeSku}">
+              ${esc(t('receipt.add_to_bon', '[ + AUF DEN BON DRUCKEN ]'))}
             </button>
           </div>
         </article>
@@ -2749,27 +2809,29 @@
       const dateStr = ws.start_time
         ? new Date(ws.start_time).toLocaleDateString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
         : 'Termin nach Vereinbarung';
-      const materials = (ws.materials_included || []).map(m => `<li>✓ ${m}</li>`).join('');
+      const materials = (ws.materials_included || []).map(m => `<li>✓ ${esc(m)}</li>`).join('');
       const visuals = getVisualPairForItem(ws);
+      const safeCode = esc(ws.workshop_code);
+      const safeTitle = esc(ws.title_de);
 
       return `
         <article class="receipt-entry border-2 border-thermal-ink p-3.5 bg-thermal-paperBright/60">
           <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono border-b border-thermal-ink pb-1.5">
-            <span class="font-bold">WORKSHOP-TICKET // ${ws.workshop_code}</span>
+            <span class="font-bold">WORKSHOP-TICKET // ${safeCode}</span>
             <span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold">
-              [ORT: ${ws.location_city.toUpperCase()} • NOCH ${ws.seats_remaining}/${ws.max_participants} PLÄTZE]
+              [ORT: ${esc((ws.location_city || '').toUpperCase())} • NOCH ${esc(ws.seats_remaining)}/${esc(ws.max_participants)} PLÄTZE]
             </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 my-2.5 items-center">
             <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
-              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${ws.title_de}">
-              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${ws.title_de}">
+              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
+              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
             </div>
             <div class="sm:col-span-3 space-y-1">
-              <h3 class="text-sm sm:text-base font-bold">${ws.title_de}</h3>
-              <div class="text-[11px] font-mono text-thermal-faded">${ws.subtitle_de || ''}</div>
-              <p class="text-xs pt-1 leading-snug">${ws.description_de}</p>
+              <h3 class="text-sm sm:text-base font-bold">${safeTitle}</h3>
+              <div class="text-[11px] font-mono text-thermal-faded">${esc(ws.subtitle_de || '')}</div>
+              <p class="text-xs pt-1 leading-snug">${esc(ws.description_de)}</p>
             </div>
           </div>
 
@@ -2777,11 +2839,11 @@
             <tbody>
               <tr>
                 <th class="w-1/3 bg-black/[0.04]">TERMIN & DAUER</th>
-                <td>${dateStr} (${ws.duration_hours || 4} Std.)</td>
+                <td>${esc(dateStr)} (${esc(ws.duration_hours || 4)} Std.)</td>
               </tr>
               <tr>
                 <th class="bg-black/[0.04]">DURCHFÜHRUNGSORT</th>
-                <td>${ws.location_venue}, ${ws.location_city}</td>
+                <td>${esc(ws.location_venue)}, ${esc(ws.location_city)}</td>
               </tr>
               ${materials ? `
               <tr>
@@ -2799,7 +2861,7 @@
             <button type="button"
               class="btn-add-to-cart px-3.5 py-2 bg-device-accent hover:bg-orange-600 text-white font-bold text-[11px] transition-colors"
               data-item-type="workshop"
-              data-item-code="${ws.workshop_code}">
+              data-item-code="${safeCode}">
               [ + PLATZ AUF BON BUCHEN ]
             </button>
           </div>
@@ -2816,18 +2878,19 @@
         image_dither_url: prof.image_dither_url,
         image_color_url: prof.image_color_url
       });
+      const safeName = esc(prof.name || 'Simon');
 
       return `
         <article class="receipt-entry border-2 border-thermal-ink p-4 bg-thermal-paperBright/60">
           <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono border-b border-thermal-ink pb-1.5">
             <span class="font-bold">ATELIER-PROFIL // ÜBER MICH</span>
-            <span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold">${(prof.location || 'SCHWEIZ').toUpperCase()}</span>
+            <span class="px-1.5 py-0.5 bg-neutral-900 text-white font-bold">${esc((prof.location || 'SCHWEIZ').toUpperCase())}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 my-3 items-start">
             <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
-              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${prof.name}">
-              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${prof.name}">
+              <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeName}">
+              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeName}">
               <div class="scanline-bar"></div>
               <div class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 text-white font-mono text-[9px]">
                 [ ◐ HOVER FÜR ECHTFARBE ]
@@ -2836,13 +2899,13 @@
 
             <div class="sm:col-span-3 space-y-2">
               <div>
-                <h3 class="text-base sm:text-lg font-bold tracking-tight">${prof.name || 'Simon'}</h3>
-                <div class="text-[11px] font-mono text-thermal-faded">${prof.tagline || ''}</div>
+                <h3 class="text-base sm:text-lg font-bold tracking-tight">${safeName}</h3>
+                <div class="text-[11px] font-mono text-thermal-faded">${esc(prof.tagline || '')}</div>
               </div>
-              <p class="text-xs leading-relaxed">${bio || ''}</p>
+              <p class="text-xs leading-relaxed">${esc(bio || '')}</p>
               ${prof.focus_text ? `
                 <div class="p-2 border border-dotted border-thermal-ink/50 font-mono text-[10px] bg-black/[0.02]">
-                  <b>FOKUS & MEDIEN:</b> ${prof.focus_text}
+                  <b>FOKUS & MEDIEN:</b> ${esc(prof.focus_text)}
                 </div>
               ` : ''}
             </div>
@@ -2850,8 +2913,8 @@
 
           <div class="pt-2 border-t border-thermal-ink flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
             <div class="flex flex-wrap gap-3">
-              ${prof.email ? `<a href="mailto:${prof.email}" class="underline font-bold">✉ ${prof.email}</a>` : ''}
-              ${prof.instagram_handle ? `<span>📷 ${prof.instagram_handle}</span>` : ''}
+              ${prof.email ? `<a href="${safeMailto(prof.email)}" class="underline font-bold">✉ ${esc(prof.email)}</a>` : ''}
+              ${prof.instagram_handle ? `<span>📷 ${esc(prof.instagram_handle)}</span>` : ''}
             </div>
             <span class="text-thermal-faded">ATELIER AMZEICHNEN.CH</span>
           </div>
@@ -2875,27 +2938,29 @@
         image_dither_url: exh.image_dither_url,
         image_color_url: exh.image_color_url
       }) : null;
+      const safeTitle = esc(exh.title_de);
+      const extUrl = safeHref(exh.external_link_url);
 
       return `
         <article class="border-2 border-thermal-ink p-3.5 font-mono text-[11px] bg-thermal-paperBright/40">
           <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-thermal-faded border-b border-thermal-ink/40 pb-1.5">
-            <span class="font-bold text-thermal-ink">${typeLabels[exh.entry_type] || 'PROJEKT / AUSSTELLUNG'} // ${exh.exhibition_code}</span>
-            <span>${(exh.city || '').toUpperCase()} • ${exh.start_date || ''}${exh.end_date ? ` – ${exh.end_date}` : ''}</span>
+            <span class="font-bold text-thermal-ink">${esc(typeLabels[exh.entry_type] || 'PROJEKT / AUSSTELLUNG')} // ${esc(exh.exhibition_code)}</span>
+            <span>${esc((exh.city || '').toUpperCase())} • ${esc(exh.start_date || '')}${exh.end_date ? ` – ${esc(exh.end_date)}` : ''}</span>
           </div>
 
           <div class="${hasPhoto ? 'grid grid-cols-1 sm:grid-cols-5 gap-3 mt-2.5 items-center' : 'mt-2'}">
             ${hasPhoto ? `
               <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
-                <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${exh.title_de}">
-                <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${exh.title_de}">
+                <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
+                <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
               </div>
             ` : ''}
             <div class="${hasPhoto ? 'sm:col-span-3' : ''}">
-              <div class="font-bold text-sm text-thermal-ink">${exh.title_de}</div>
-              <div class="text-[10px] text-thermal-faded mt-0.5">${exh.venue_name} ${exh.vernissage_info ? `• ${exh.vernissage_info}` : ''}</div>
-              <p class="font-receipt text-xs mt-1.5 leading-snug">${exh.description_de}</p>
-              ${exh.external_link_url ? `
-                <a href="${exh.external_link_url}" target="_blank" rel="noopener"
+              <div class="font-bold text-sm text-thermal-ink">${safeTitle}</div>
+              <div class="text-[10px] text-thermal-faded mt-0.5">${esc(exh.venue_name)} ${exh.vernissage_info ? `• ${esc(exh.vernissage_info)}` : ''}</div>
+              <p class="font-receipt text-xs mt-1.5 leading-snug">${esc(exh.description_de)}</p>
+              ${exh.external_link_url && extUrl !== '#' ? `
+                <a href="${extUrl}" target="_blank" rel="noopener noreferrer"
                    class="inline-block mt-2 px-2.5 py-1 border border-thermal-ink font-bold text-[10px] hover:bg-neutral-900 hover:text-white">
                   [ ↗ PROJEKT-LINK ÖFFNEN ]
                 </a>
@@ -2963,7 +3028,7 @@
       // 4. Projekte & Ausstellungen filtern
       const showExhibitions = state.activeFilter === 'all' || state.activeFilter === 'exhibitions';
       const filteredExhibitions = showExhibitions
-        ? state.exhibitions.filter(e => !q || `${e.exhibition_code} ${e.title_de} ${e.venue_name} ${e.city}`.toLowerCase().includes(q))
+        ? state.exhibitions.filter(e => e.is_published !== false && (!q || `${e.exhibition_code} ${e.title_de} ${e.venue_name} ${e.city}`.toLowerCase().includes(q)))
         : [];
 
       // 5. Über mich Profil
@@ -3229,12 +3294,12 @@
       listEl.innerHTML = state.cart.map((item, idx) => `
         <div class="flex items-start justify-between border-b border-dotted border-thermal-ink/30 pb-1.5 gap-2">
           <div class="min-w-0">
-            <div class="font-bold truncate">POS ${String(idx + 1).padStart(2, '0')}: ${item.code} ${item.qty > 1 ? `(${item.qty}×)` : ''}</div>
-            <div class="text-[10px] text-thermal-faded truncate">${item.title}</div>
+            <div class="font-bold truncate">POS ${String(idx + 1).padStart(2, '0')}: ${esc(item.code)} ${item.qty > 1 ? `(${esc(item.qty)}×)` : ''}</div>
+            <div class="text-[10px] text-thermal-faded truncate">${esc(item.title)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="font-bold">${(item.price * item.qty).toFixed(2)}</span>
-            <button type="button" data-remove-code="${item.code}" class="btn-remove-cart text-red-700 hover:underline font-bold px-1" title="Position streichen">✕</button>
+            <button type="button" data-remove-code="${esc(item.code)}" class="btn-remove-cart text-red-700 hover:underline font-bold px-1" title="Position streichen">✕</button>
           </div>
         </div>
       `).join('');
@@ -3269,7 +3334,7 @@
 
       summaryBox.innerHTML = `
         <div class="font-bold border-b border-thermal-ink/30 pb-1 mb-1">POSITIONEN AUF DEM BON:</div>
-        ${state.cart.map(i => `<div class="flex justify-between"><span>${i.qty}× ${i.code} (${i.title})</span><span>${(i.price * i.qty).toFixed(2)} CHF</span></div>`).join('')}
+        ${state.cart.map(i => `<div class="flex justify-between"><span>${esc(i.qty)}× ${esc(i.code)} (${esc(i.title)})</span><span>${(i.price * i.qty).toFixed(2)} CHF</span></div>`).join('')}
         <div class="flex justify-between pt-1 border-t border-thermal-ink/30">
           <span>Versand Schweizerische Post:</span>
           <span>${shipping.toFixed(2)} CHF</span>
@@ -3368,8 +3433,8 @@
 
       document.getElementById('lb-specs-tbody').innerHTML = specs.map(([k, v]) => `
         <tr>
-          <th class="py-1.5 px-2.5 text-neutral-400 bg-neutral-950 w-2/5 text-left">${k}</th>
-          <td class="py-1.5 px-2.5 text-neutral-100">${v}</td>
+          <th class="py-1.5 px-2.5 text-neutral-400 bg-neutral-950 w-2/5 text-left">${esc(k)}</th>
+          <td class="py-1.5 px-2.5 text-neutral-100">${esc(v)}</td>
         </tr>
       `).join('');
 
@@ -3397,14 +3462,14 @@
       if (activeLightboxMode === 'color') {
         stage.innerHTML = `
           <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';"
-               class="w-full h-full object-contain" alt="${activeLightboxArt.title_de}">
+               class="w-full h-full object-contain" alt="${esc(activeLightboxArt.title_de)}">
         `;
       } else {
         stage.innerHTML = `
           <div class="w-full h-full p-5 bg-[#F4F4F0] flex flex-col items-center justify-center">
             <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';"
                  class="w-full h-auto pixelated border border-black" alt="1-Bit Proof">
-            <div class="text-[10px] font-mono text-black font-bold mt-2">384PX 1-BIT THERMO-PROOF // ${activeLightboxArt.artwork_code}</div>
+            <div class="text-[10px] font-mono text-black font-bold mt-2">384PX 1-BIT THERMO-PROOF // ${esc(activeLightboxArt.artwork_code)}</div>
           </div>
         `;
       }
@@ -3438,18 +3503,18 @@
         <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:6px;">
           <div style="font-size:14px; font-weight:bold;">*** ATELIER AMZEICHNEN.CH ***</div>
           <div style="font-size:10px;">ECHTHEITSZERTIFIKAT // DUAL-RECEIPT CoA</div>
-          <div style="font-size:9px;">LUZERN / BERN • ${now}</div>
+          <div style="font-size:9px;">LUZERN / BERN • ${esc(now)}</div>
         </div>
         <div style="padding:6px 0; border-bottom:1px dashed #000;">
-          <div><b>WERK-ID:</b> ${art.artwork_code}</div>
-          <div><b>DATUM:</b> ${getArtworkDate(art)}</div>
-          <div><b>TITEL:</b> ${art.title_de}</div>
-          <div><b>SERIE:</b> ${art.series_name || '-'}</div>
-          <div><b>MEDIUM:</b> ${art.medium}</div>
-          <div><b>MATERIAL:</b> ${getMaterialDisplay(art)}</div>
-          <div><b>RAHMUNG:</b> ${getFramingDisplay(art)}</div>
-          <div><b>FORMAT:</b> ${art.dimensions_mm}</div>
-          <div><b>EDITION:</b> ${art.edition_type.toUpperCase()} (${art.edition_size})</div>
+          <div><b>WERK-ID:</b> ${esc(art.artwork_code)}</div>
+          <div><b>DATUM:</b> ${esc(getArtworkDate(art))}</div>
+          <div><b>TITEL:</b> ${esc(art.title_de)}</div>
+          <div><b>SERIE:</b> ${esc(art.series_name || '-')}</div>
+          <div><b>MEDIUM:</b> ${esc(art.medium)}</div>
+          <div><b>MATERIAL:</b> ${esc(getMaterialDisplay(art))}</div>
+          <div><b>RAHMUNG:</b> ${esc(getFramingDisplay(art))}</div>
+          <div><b>FORMAT:</b> ${esc(art.dimensions_mm)}</div>
+          <div><b>EDITION:</b> ${esc((art.edition_type || '').toUpperCase())} (${esc(art.edition_size)})</div>
           <div><b>PREIS:</b> ${Number(art.price_chf).toFixed(2)} CHF</div>
         </div>
         <div style="text-align:center; padding:6px 0;">
@@ -3461,7 +3526,7 @@
             HANDSIGNATUR KÜNSTLER (SIMON):<br><br>____________________________________
           </div>
           <div style="text-align:center; margin-top:8px; font-weight:bold;">
-            PERMALINK: https://amzeichnen.ch/?id=${art.artwork_code}
+            PERMALINK: https://amzeichnen.ch/?id=${encodeURIComponent(art.artwork_code || '')}
           </div>
         </div>
       `;
@@ -3477,16 +3542,16 @@
         <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:6px;">
           <div style="font-size:14px; font-weight:bold;">*** ATELIER AMZEICHNEN.CH ***</div>
           <div style="font-size:10px;">KAUFBELEG & ECHTHEITSZERTIFIKAT</div>
-          <div style="font-size:9px;">${order.receiptNo} • ${now}</div>
+          <div style="font-size:9px;">${esc(order.receiptNo)} • ${esc(now)}</div>
         </div>
         <div style="padding:6px 0; border-bottom:1px dashed #000;">
-          <div><b>KÄUFER:</b> ${order.name}</div>
-          <div><b>ADRESSE:</b> ${order.address}</div>
-          <div><b>ZAHLUNG:</b> ${order.payMethod.toUpperCase()}</div>
-          <div><b>CoA-HASH:</b> ${order.coaHash}</div>
+          <div><b>KÄUFER:</b> ${esc(order.name)}</div>
+          <div><b>ADRESSE:</b> ${esc(order.address)}</div>
+          <div><b>ZAHLUNG:</b> ${esc((order.payMethod || '').toUpperCase())}</div>
+          <div><b>CoA-HASH:</b> ${esc(order.coaHash)}</div>
         </div>
         <div style="padding:6px 0; border-bottom:1px dashed #000;">
-          ${order.items.map(i => `<div>${i.qty}x [${i.code}] ${i.title} — ${(i.price * i.qty).toFixed(2)} CHF</div>`).join('')}
+          ${order.items.map(i => `<div>${esc(i.qty)}x [${esc(i.code)}] ${esc(i.title)} — ${(i.price * i.qty).toFixed(2)} CHF</div>`).join('')}
         </div>
         <div style="padding:6px 0; font-weight:bold;">
           <div>VERSAND CH: ${order.shipping.toFixed(2)} CHF</div>
@@ -3506,28 +3571,33 @@
        11. ADMIN-DASHBOARD (/admin) & GOOGLE OAUTH AUTHENTIFIZIERUNG
        --------------------------------------------------------------------- */
     let currentAdminImageCanvas = null;
+    let authListenerBound = false;
 
     async function checkAdminSession() {
       const { data: { session } } = await supabaseClient.auth.getSession();
-      await handleAuthSessionChange(session);
+      await handleAuthSessionChange(session, false);
 
-      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-        await handleAuthSessionChange(session);
-      });
+      if (!authListenerBound) {
+        authListenerBound = true;
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+          await handleAuthSessionChange(session, event === 'SIGNED_IN');
+        });
+      }
     }
 
-    async function handleAuthSessionChange(session) {
+    async function handleAuthSessionChange(session, reloadAdminData = false) {
       const loginView = document.getElementById('admin-login-view');
+      const unauthorizedView = document.getElementById('admin-unauthorized-view');
       const workspaceView = document.getElementById('admin-workspace-view');
       const logoutBtn = document.getElementById('btn-admin-logout');
       const userPill = document.getElementById('admin-user-pill');
       const adminBtnLabel = document.getElementById('admin-btn-label');
-      const rlsWarning = document.getElementById('admin-rls-warning');
 
       if (!session || !session.user) {
         state.currentUser = null;
         state.isAdmin = false;
         loginView.classList.remove('hidden');
+        unauthorizedView.classList.add('hidden');
         workspaceView.classList.add('hidden');
         logoutBtn.classList.add('hidden');
         userPill.textContent = 'Nicht angemeldet';
@@ -3536,34 +3606,38 @@
       }
 
       state.currentUser = session.user;
-      userPill.textContent = session.user.email || 'Google User';
+      userPill.textContent = session.user.email || 'Angemeldet';
       logoutBtn.classList.remove('hidden');
       loginView.classList.add('hidden');
-      workspaceView.classList.remove('hidden');
-      adminBtnLabel.textContent = 'ADMIN AKTIV';
 
-      // Prüfen, ob der Google-User bereits in public.admin_users eingetragen ist
-      const { data: adminCheck } = await supabaseClient
+      // Prüfen, ob der angemeldete User in public.admin_users eingetragen ist
+      const { data: adminCheck, error: adminErr } = await supabaseClient
         .from('admin_users')
         .select('user_id')
         .eq('user_id', session.user.id)
         .maybeSingle();
 
-      state.isAdmin = Boolean(adminCheck);
+      state.isAdmin = Boolean(!adminErr && adminCheck);
 
       if (!state.isAdmin) {
-        rlsWarning.classList.remove('hidden');
-        document.getElementById('rls-user-email').textContent = session.user.email;
-        const sql = `INSERT INTO public.admin_users (user_id, email) VALUES ('${session.user.id}', '${session.user.email}') ON CONFLICT (user_id) DO NOTHING;`;
-        document.getElementById('rls-sql-snippet').textContent = sql;
-        document.getElementById('btn-copy-rls-sql').onclick = () => {
-          navigator.clipboard.writeText(sql);
-          document.getElementById('btn-copy-rls-sql').textContent = '✓ KOPIERT!';
-        };
-      } else {
-        rlsWarning.classList.add('hidden');
+        workspaceView.classList.add('hidden');
+        unauthorizedView.classList.remove('hidden');
+        document.getElementById('unauth-user-email').textContent = session.user.email || session.user.id;
+        adminBtnLabel.textContent = 'ADMIN';
+        if (sessionStorage.getItem('amz_open_admin') === '1' || window.location.hash.includes('admin')) {
+          sessionStorage.removeItem('amz_open_admin');
+          document.getElementById('admin-modal').classList.remove('hidden');
+        }
+        return;
       }
 
+      unauthorizedView.classList.add('hidden');
+      workspaceView.classList.remove('hidden');
+      adminBtnLabel.textContent = 'ADMIN AKTIV';
+
+      if (reloadAdminData) {
+        await loadAllSupabaseData();
+      }
       renderAdminTables();
 
       // Falls der User gerade von Google OAuth zurückgeleitet wurde, direkt das Admin-Modal öffnen
@@ -3594,14 +3668,17 @@
       }
     });
 
-    // Optionaler Magic-Link Fallback
+    // Optionaler Magic-Link Fallback (ohne offene Neuregistrierung)
     document.getElementById('btn-magic-link').addEventListener('click', async () => {
       const email = document.getElementById('admin-magic-email').value.trim();
       if (!email) return;
       sessionStorage.setItem('amz_open_admin', '1');
       const { error } = await supabaseClient.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname,
+          shouldCreateUser: false
+        }
       });
       const errBox = document.getElementById('admin-auth-error');
       errBox.classList.remove('hidden');
@@ -3610,6 +3687,10 @@
 
     document.getElementById('btn-recheck-admin').addEventListener('click', () => {
       checkAdminSession();
+    });
+
+    document.getElementById('btn-unauth-logout').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
     });
 
     document.getElementById('btn-admin-logout').addEventListener('click', async () => {
@@ -3653,7 +3734,7 @@
     let adminImageDirty = false;
 
     function loadExternalImageToCanvas(url, onSuccess, onError) {
-      if (!url || typeof url !== 'string' || !(url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'))) {
+      if (!isAllowedImgUrl(url)) {
         if (onError) onError();
         return;
       }
@@ -3953,35 +4034,38 @@
     function renderAdminTables() {
       // 1. Artworks Tabelle im Admin
       const tbody = document.getElementById('admin-artworks-tbody');
-      tbody.innerHTML = state.artworks.map(a => `
+      tbody.innerHTML = state.artworks.map(a => {
+        const safeCode = esc(a.artwork_code);
+        return `
         <tr>
-          <td class="py-1.5 px-2 font-bold text-amber-300">${a.artwork_code}</td>
-          <td class="py-1.5 px-2 text-neutral-400">${getArtworkDate(a)}</td>
-          <td class="py-1.5 px-2">${a.title_de}</td>
-          <td class="py-1.5 px-2 text-neutral-400">${getCategoryMeta(a.category).name_de}</td>
-          <td class="py-1.5 px-2 text-neutral-300">${getFramingDisplay(a)}</td>
+          <td class="py-1.5 px-2 font-bold text-amber-300">${safeCode}</td>
+          <td class="py-1.5 px-2 text-neutral-400">${esc(getArtworkDate(a))}</td>
+          <td class="py-1.5 px-2">${esc(a.title_de)}</td>
+          <td class="py-1.5 px-2 text-neutral-400">${esc(getCategoryMeta(a.category).name_de)}</td>
+          <td class="py-1.5 px-2 text-neutral-300">${esc(getFramingDisplay(a))}</td>
           <td class="py-1.5 px-2 font-bold">${Number(a.price_chf).toFixed(2)} CHF</td>
           <td class="py-1.5 px-2 space-x-1">
             <span class="px-1.5 py-0.5 border ${a.is_published ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
               ${a.is_published ? 'LIVE' : 'ENTWURF'}
             </span>
             <span class="px-1.5 py-0.5 border ${a.status === 'sold' ? 'border-red-600 text-red-300' : 'border-emerald-600 text-emerald-300'} text-[10px]">
-              ${a.status.toUpperCase()}
+              ${esc((a.status || '').toUpperCase())}
             </span>
           </td>
           <td class="py-1.5 px-2 flex flex-wrap gap-1">
-            <button type="button" data-toggle-publish="${a.artwork_code}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
+            <button type="button" data-toggle-publish="${safeCode}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
               ${a.is_published ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
             </button>
-            <button type="button" data-edit-art="${a.artwork_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-            <button type="button" data-toggle-sold="${a.artwork_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
+            <button type="button" data-edit-art="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+            <button type="button" data-toggle-sold="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
               ${a.status === 'sold' ? 'AUF VERFÜGBAR' : 'ALS VERKAUFT'}
             </button>
-            <button type="button" data-print-coa="${a.artwork_code}" class="px-2 py-0.5 bg-device-accent text-white font-bold">🖨️ 80mm BON</button>
-            <button type="button" data-del-art="${a.artwork_code}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+            <button type="button" data-print-coa="${safeCode}" class="px-2 py-0.5 bg-device-accent text-white font-bold">🖨️ 80mm BON</button>
+            <button type="button" data-del-art="${safeCode}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
 
       tbody.querySelectorAll('[data-toggle-publish]').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -4098,16 +4182,17 @@
           <div class="space-y-1.5">
             ${state.products.map(p => {
               const isPub = p.is_published !== false;
+              const safeSku = esc(p.sku);
               return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
-                <span class="text-amber-300 font-bold">${p.sku}</span>
+                <span class="text-amber-300 font-bold">${safeSku}</span>
                 <span class="px-1.5 py-0.5 text-[9px] font-bold border ${isPub ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-neutral-800 text-neutral-400 border-neutral-600'}">${isPub ? 'VERÖFFENTLICHT' : 'ENTWURF'}</span>
-                <span class="text-neutral-200 flex-1 truncate">${p.title_de}</span>
-                <span class="text-neutral-400">Lager: ${p.stock_quantity} • ${Number(p.price_chf).toFixed(2)} CHF</span>
+                <span class="text-neutral-200 flex-1 truncate">${esc(p.title_de)}</span>
+                <span class="text-neutral-400">Lager: ${esc(p.stock_quantity)} • ${Number(p.price_chf).toFixed(2)} CHF</span>
                 <div class="flex gap-1">
-                  <button type="button" data-toggle-prod-pub="${p.sku}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
-                  <button type="button" data-edit-prod="${p.sku}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-                  <button type="button" data-del-prod="${p.sku}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+                  <button type="button" data-toggle-prod-pub="${safeSku}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
+                  <button type="button" data-edit-prod="${safeSku}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+                  <button type="button" data-del-prod="${safeSku}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
             `;
@@ -4181,16 +4266,17 @@
           <div class="space-y-1.5">
             ${state.workshops.map(w => {
               const isPub = w.is_published !== false;
+              const safeCode = esc(w.workshop_code);
               return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
-                <span class="text-amber-300 font-bold">${w.workshop_code}</span>
+                <span class="text-amber-300 font-bold">${safeCode}</span>
                 <span class="px-1.5 py-0.5 text-[9px] font-bold border ${isPub ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-neutral-800 text-neutral-400 border-neutral-600'}">${isPub ? 'VERÖFFENTLICHT' : 'ENTWURF'}</span>
-                <span class="text-neutral-200 flex-1 truncate">${w.title_de} (${w.location_city})</span>
-                <span class="text-neutral-400">Plätze: ${w.seats_remaining}/${w.max_participants} • ${Number(w.price_chf).toFixed(2)} CHF</span>
+                <span class="text-neutral-200 flex-1 truncate">${esc(w.title_de)} (${esc(w.location_city)})</span>
+                <span class="text-neutral-400">Plätze: ${esc(w.seats_remaining)}/${esc(w.max_participants)} • ${Number(w.price_chf).toFixed(2)} CHF</span>
                 <div class="flex gap-1">
-                  <button type="button" data-toggle-ws-pub="${w.workshop_code}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
-                  <button type="button" data-edit-ws="${w.workshop_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-                  <button type="button" data-del-ws="${w.workshop_code}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+                  <button type="button" data-toggle-ws-pub="${safeCode}" class="px-2 py-0.5 border ${isPub ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-600' : 'bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 border-emerald-700'}">${isPub ? 'ALS ENTWURF' : 'VERÖFFENTLICHEN'}</button>
+                  <button type="button" data-edit-ws="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+                  <button type="button" data-del-ws="${safeCode}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
             `;
@@ -4271,17 +4357,20 @@
         exhList.innerHTML = `
           <div class="font-bold text-neutral-300 mb-2">PROJEKTE & AUSSTELLUNGEN (${state.exhibitions.length}):</div>
           <div class="space-y-1.5">
-            ${state.exhibitions.map(ex => `
+            ${state.exhibitions.map(ex => {
+              const safeCode = esc(ex.exhibition_code);
+              return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
-                <span class="text-amber-300 font-bold">${ex.exhibition_code}</span>
-                <span class="text-neutral-200 flex-1 truncate">${ex.title_de} (${ex.city})</span>
-                <span class="text-neutral-400">${ex.start_date || ''}</span>
+                <span class="text-amber-300 font-bold">${safeCode}</span>
+                <span class="text-neutral-200 flex-1 truncate">${esc(ex.title_de)} (${esc(ex.city)})</span>
+                <span class="text-neutral-400">${esc(ex.start_date || '')}</span>
                 <div class="flex gap-1">
-                  <button type="button" data-edit-exh="${ex.exhibition_code}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-                  <button type="button" data-del-exh="${ex.exhibition_code}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+                  <button type="button" data-edit-exh="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+                  <button type="button" data-del-exh="${safeCode}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
 
@@ -4343,17 +4432,20 @@
         catList.innerHTML = `
           <div class="font-bold text-neutral-300 mb-2">AKTIVE KATEGORIEN & WERK-ID KÜRZEL (${state.categories.length}):</div>
           <div class="space-y-1.5">
-            ${state.categories.map(c => `
+            ${state.categories.map(c => {
+              const safeSlug = esc(c.slug);
+              return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
-                <span class="px-2 py-0.5 bg-neutral-800 text-amber-300 font-bold border border-neutral-600">${c.prefix}</span>
-                <span class="text-neutral-400 w-28 truncate">${c.slug}</span>
-                <span class="text-neutral-200 flex-1 truncate">${c.name_de} ${c.name_en ? `(${c.name_en})` : ''}</span>
+                <span class="px-2 py-0.5 bg-neutral-800 text-amber-300 font-bold border border-neutral-600">${esc(c.prefix)}</span>
+                <span class="text-neutral-400 w-28 truncate">${safeSlug}</span>
+                <span class="text-neutral-200 flex-1 truncate">${esc(c.name_de)} ${c.name_en ? `(${esc(c.name_en)})` : ''}</span>
                 <div class="flex gap-1">
-                  <button type="button" data-edit-cat="${c.slug}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-                  <button type="button" data-del-cat="${c.slug}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+                  <button type="button" data-edit-cat="${safeSlug}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+                  <button type="button" data-del-cat="${safeSlug}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
 
@@ -4395,9 +4487,9 @@
         <div class="space-y-1 max-h-64 overflow-y-auto">
           ${trRows.map(r => `
             <div class="flex items-center justify-between border-b border-neutral-800 py-1 text-[11px]">
-              <span class="text-amber-300 font-bold w-1/3 truncate">${r.translation_key}</span>
-              <span class="text-neutral-200 w-1/3 truncate">DE: ${r.de}</span>
-              <span class="text-neutral-400 w-1/3 truncate">EN: ${r.en}</span>
+              <span class="text-amber-300 font-bold w-1/3 truncate">${esc(r.translation_key)}</span>
+              <span class="text-neutral-200 w-1/3 truncate">DE: ${esc(r.de)}</span>
+              <span class="text-neutral-400 w-1/3 truncate">EN: ${esc(r.en)}</span>
             </div>
           `).join('')}
         </div>
