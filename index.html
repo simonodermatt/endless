@@ -380,12 +380,12 @@
 
     <!-- MECHANISCHES FILTER- & BEDIENPANEL (AUF MOBILE 1-ZEILIG HORIZONTAL WISCHBAR) -->
     <div id="hardware-filter-bar" class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar text-neutral-800">
-      <button data-filter="all" class="filter-btn hw-key active-filter shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="all" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">00 // MASTER-ROLLE</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.all">00 // ALLE BELEGE</div>
       </button>
 
-      <button data-filter="drawing" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+      <button data-filter="drawing" class="filter-btn hw-key active-filter shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">01 // UNIKATE & PRINTS</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.drawings">01 // ZEICHNUNG & PRINT</div>
       </button>
@@ -418,6 +418,11 @@
       <button data-filter="about" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">07 // ATELIER-PROFIL</div>
         <div class="text-[11px] font-bold truncate">07 // ÜBER MICH</div>
+      </button>
+
+      <button data-filter="recent" class="filter-btn hw-key shrink-0 min-w-[122px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
+        <div class="hw-sub text-[9px] text-neutral-500 font-bold">★ // VERLAUF</div>
+        <div class="text-[11px] font-bold truncate">★ // ANGESEHEN (<span id="recent-count-badge">0</span>)</div>
       </button>
     </div>
 
@@ -2204,7 +2209,7 @@
        --------------------------------------------------------------------- */
     const state = {
       lang: 'de',
-      activeFilter: 'all',
+      activeFilter: 'drawing',
       activeCategoryPill: 'ALL',
       activeSeries: 'ALL',
       activeYear: 'ALL',
@@ -2221,6 +2226,7 @@
       profile: { ...FALLBACK_PROFILE },
       kallaxConfigs: {},
       cart: [],
+      recentlyViewed: [],
       orders: [],
       subscribers: [],
       currentUser: null,
@@ -2510,6 +2516,47 @@
        --------------------------------------------------------------------- */
     const OFFLINE_SNAPSHOT_KEY = 'amz_offline_snapshot_v1';
     const CART_STORAGE_KEY = 'amz_cart_v1';
+    const RECENT_STORAGE_KEY = 'amz_recently_viewed_v1';
+
+    function updateRecentCountBadge() {
+      const el = document.getElementById('recent-count-badge');
+      if (el) el.textContent = String(state.recentlyViewed.length);
+    }
+
+    function loadRecentlyViewed() {
+      try {
+        const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          state.recentlyViewed = parsed.filter(r => r && typeof r.type === 'string' && typeof r.code === 'string').slice(0, 20);
+        }
+      } catch (_e) {}
+      updateRecentCountBadge();
+    }
+
+    function trackRecentlyViewed(type, code) {
+      if (!type || !code) return;
+      const normalizedCode = String(code).trim();
+      state.recentlyViewed = [
+        { type, code: normalizedCode, viewedAt: Date.now() },
+        ...state.recentlyViewed.filter(r => !(r.type === type && r.code === normalizedCode))
+      ].slice(0, 20);
+      try {
+        localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(state.recentlyViewed));
+      } catch (_e) {}
+      updateRecentCountBadge();
+    }
+
+    function clearRecentlyViewed() {
+      state.recentlyViewed = [];
+      try {
+        localStorage.removeItem(RECENT_STORAGE_KEY);
+      } catch (_e) {}
+      updateRecentCountBadge();
+      if (state.activeFilter === 'recent') {
+        renderReceiptFeed(false);
+      }
+    }
 
     function saveCartToStorage() {
       try {
@@ -2704,7 +2751,8 @@
         kits: hasKits,
         workshops: hasWorkshops,
         exhibitions: hasExhibitions,
-        about: hasAbout
+        about: hasAbout,
+        recent: true
       };
 
       document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(btn => {
@@ -2714,11 +2762,11 @@
       });
 
       if (!visibilityMap[state.activeFilter]) {
-        state.activeFilter = 'all';
-        document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
-          b.classList.toggle('active-filter', b.getAttribute('data-filter') === 'all');
-        });
+        state.activeFilter = visibilityMap.drawing ? 'drawing' : 'all';
       }
+      document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
+        b.classList.toggle('active-filter', b.getAttribute('data-filter') === state.activeFilter);
+      });
     }
 
     function t(key, fallback = '') {
@@ -2788,14 +2836,21 @@
     function renderCategoryPillBar() {
       const bar = document.getElementById('category-pill-bar');
       if (!bar) return;
-      if (['kits', 'workshops', 'exhibitions', 'about'].includes(state.activeFilter) || state.artworks.length === 0) {
+      if (['kits', 'workshops', 'exhibitions', 'about', 'recent'].includes(state.activeFilter) || state.artworks.length === 0) {
         bar.classList.add('hidden');
         return;
       }
       bar.classList.remove('hidden');
 
+      const allowedForFilter = (slug) => {
+        if (state.activeFilter === 'drawing') return ['drawing', 'print', 'relief_3d'].includes(slug);
+        if (state.activeFilter === 'cyanotype') return slug === 'cyanotype';
+        if (state.activeFilter === 'pinhole') return slug === 'pinhole' || slug === 'solargraphy';
+        return true;
+      };
+
       const populatedCategories = state.categories.filter(
-        c => c.is_active !== false && state.artworks.some(a => a.category === c.slug)
+        c => c.is_active !== false && allowedForFilter(c.slug) && state.artworks.some(a => a.category === c.slug)
       );
 
       if (state.activeCategoryPill !== 'ALL' && !populatedCategories.some(c => c.slug === state.activeCategoryPill)) {
@@ -3348,6 +3403,51 @@
         setTimeout(() => printer.classList.remove('head-vibrating'), 240);
       }
 
+      // Spezial-Ansicht: ★ // ZULETZT ANGESEHEN (Verlauf)
+      if (state.activeFilter === 'recent') {
+        const recentCards = state.recentlyViewed.map(entry => {
+          if (entry.type === 'artwork') {
+            const art = state.artworks.find(a => a.is_published !== false && a.artwork_code === entry.code);
+            return art ? renderArtworkReceiptCard(art) : '';
+          }
+          if (entry.type === 'product') {
+            const prod = state.products.find(p => p.is_published !== false && p.sku === entry.code);
+            return prod ? renderProductReceiptCard(prod) : '';
+          }
+          if (entry.type === 'workshop') {
+            const ws = state.workshops.find(w => w.is_published !== false && w.workshop_code === entry.code);
+            return ws ? renderWorkshopReceiptCard(ws) : '';
+          }
+          return '';
+        }).filter(Boolean);
+
+        if (recentCards.length > 0) {
+          container.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono border-b-2 border-thermal-ink pb-1">
+                <span class="font-bold">>>> VERLAUF // ZULETZT ANGESEHENE BELEGE (${recentCards.length})</span>
+                <button type="button" id="btn-clear-recent" class="px-2 py-0.5 border border-thermal-ink text-[10px] font-bold hover:bg-neutral-900 hover:text-white">
+                  [ VERLAUF LEEREN ]
+                </button>
+              </div>
+              ${recentCards.join('')}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="p-6 border border-dashed border-thermal-ink text-center font-mono text-xs text-thermal-faded space-y-2">
+              <div>NOCH KEINE BELEGE IM DETAIL ANGESCHAUT.</div>
+              <div class="text-[10px]">Klicke bei einem Werk auf [LEUCHTKASTEN], [IN ECHTFARBE BELICHTEN] oder [+ AUF DEN BON DRUCKEN], um es hier zu merken.</div>
+              <button type="button" id="btn-go-filter-01" class="mt-2 px-3 py-1.5 bg-neutral-900 text-white font-bold text-[11px]">
+                [ ZU 01 // ZEICHNUNG &amp; PRINT ]
+              </button>
+            </div>
+          `;
+        }
+        bindFeedEvents();
+        return;
+      }
+
       // 1. Kunstwerke filtern & sortieren (Entwürfe nur im /admin sichtbar)
       let filteredArtworks = state.artworks.filter(a => {
         if (a.is_published === false) return false;
@@ -3491,6 +3591,8 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           sound.playClick();
+          const code = btn.getAttribute('data-art-code');
+          if (code) trackRecentlyViewed('artwork', code);
           const stage = btn.closest('.chemical-stage');
           if (stage) stage.classList.toggle('is-developed');
         });
@@ -3545,9 +3647,36 @@
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
           state.activeFilter = 'all';
+          state.activeCategoryPill = 'ALL';
           state.activeSeries = 'ALL';
           state.searchQuery = '';
           document.getElementById('receipt-search-input').value = '';
+          document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
+            b.classList.toggle('active-filter', b.getAttribute('data-filter') === 'all');
+          });
+          renderCategoryPillBar();
+          renderSeriesPillBar();
+          renderReceiptFeed(true);
+        });
+      }
+
+      const clearRecentBtn = document.getElementById('btn-clear-recent');
+      if (clearRecentBtn) {
+        clearRecentBtn.addEventListener('click', () => {
+          sound.playClick();
+          clearRecentlyViewed();
+        });
+      }
+
+      const goFilter01Btn = document.getElementById('btn-go-filter-01');
+      if (goFilter01Btn) {
+        goFilter01Btn.addEventListener('click', () => {
+          sound.playClick();
+          state.activeFilter = 'drawing';
+          document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
+            b.classList.toggle('active-filter', b.getAttribute('data-filter') === 'drawing');
+          });
+          renderCategoryPillBar();
           renderSeriesPillBar();
           renderReceiptFeed(true);
         });
@@ -3641,6 +3770,8 @@
       }
 
       if (!itemObj) return;
+
+      trackRecentlyViewed(itemObj.type, itemObj.refCode || itemObj.code);
 
       const existing = state.cart.find(c => c.code === itemObj.code);
       if (existing) {
@@ -3887,6 +4018,7 @@
       activeLightboxArt = art;
       activeLightboxMode = 'color';
       sound.playClick();
+      trackRecentlyViewed('artwork', art.artwork_code);
 
       document.getElementById('lb-serie').textContent = art.series_name || 'ATELIER ARCHIV';
       document.getElementById('lb-code').textContent = art.artwork_code;
@@ -5484,6 +5616,8 @@
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active-filter'));
         btn.classList.add('active-filter');
         state.activeFilter = btn.getAttribute('data-filter');
+        state.activeCategoryPill = 'ALL';
+        state.activeSeries = 'ALL';
         renderCategoryPillBar();
         renderSeriesPillBar();
         renderReceiptFeed(true);
@@ -5759,6 +5893,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('receipt-live-date').textContent = new Date().toISOString().split('T')[0];
       loadCartFromStorage();
+      loadRecentlyViewed();
       renderCartSlip();
       updateConnectionUI(!navigator.onLine);
       if ('serviceWorker' in navigator) {
