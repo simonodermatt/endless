@@ -380,11 +380,6 @@
 
     <!-- MECHANISCHES FILTER- & BEDIENPANEL (AUF MOBILE 1-ZEILIG HORIZONTAL WISCHBAR) -->
     <div id="hardware-filter-bar" class="w-full max-w-6xl px-3 sm:px-5 pb-2 pt-0.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar text-neutral-800">
-      <button data-filter="all" class="filter-btn hw-key shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
-        <div class="hw-sub text-[9px] text-neutral-500 font-bold">00 // MASTER-ROLLE</div>
-        <div class="text-[11px] font-bold truncate" data-i18n="filter.all">00 // ALLE BELEGE</div>
-      </button>
-
       <button data-filter="drawing" class="filter-btn hw-key active-filter shrink-0 min-w-[116px] sm:flex-1 sm:min-w-[125px] px-2.5 py-1.5 rounded bg-neutral-100 hover:bg-white border border-neutral-400 text-left shadow-sm">
         <div class="hw-sub text-[9px] text-neutral-500 font-bold">01 // UNIKATE & PRINTS</div>
         <div class="text-[11px] font-bold truncate" data-i18n="filter.drawings">01 // ZEICHNUNG & PRINT</div>
@@ -2744,7 +2739,6 @@
       const hasAbout = Boolean(state.profile && state.profile.is_published !== false);
 
       const visibilityMap = {
-        all: true,
         drawing: hasDrawing,
         cyanotype: hasCyanotype,
         pinhole: hasPinhole,
@@ -2762,7 +2756,7 @@
       });
 
       if (!visibilityMap[state.activeFilter]) {
-        state.activeFilter = visibilityMap.drawing ? 'drawing' : 'all';
+        state.activeFilter = ['drawing', 'cyanotype', 'pinhole', 'kits', 'workshops', 'exhibitions', 'about', 'recent'].find(k => visibilityMap[k]) || 'recent';
       }
       document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
         b.classList.toggle('active-filter', b.getAttribute('data-filter') === state.activeFilter);
@@ -3573,7 +3567,7 @@
           <div class="p-6 border border-dashed border-thermal-ink text-center font-mono text-xs text-thermal-faded">
             KEIN BELEG FÜR DIESEN FILTER GEFUNDEN.<br>
             <button type="button" id="btn-reset-all-filters" class="mt-2 px-3 py-1 bg-neutral-900 text-white font-bold text-[11px]">
-              [ ALLE BELEGE ANZEIGEN ]
+              [ FILTER ZURÜCKSETZEN ]
             </button>
           </div>
         `;
@@ -3646,14 +3640,14 @@
       const resetBtn = document.getElementById('btn-reset-all-filters');
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-          state.activeFilter = 'all';
           state.activeCategoryPill = 'ALL';
           state.activeSeries = 'ALL';
+          state.activeYear = 'ALL';
+          state.hideSold = false;
           state.searchQuery = '';
           document.getElementById('receipt-search-input').value = '';
-          document.querySelectorAll('#hardware-filter-bar .filter-btn').forEach(b => {
-            b.classList.toggle('active-filter', b.getAttribute('data-filter') === 'all');
-          });
+          document.getElementById('filter-year').value = 'ALL';
+          document.getElementById('chk-hide-sold').checked = false;
           renderCategoryPillBar();
           renderSeriesPillBar();
           renderReceiptFeed(true);
