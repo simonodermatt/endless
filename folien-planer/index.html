@@ -127,46 +127,79 @@
         </div>
       </div>
 
-      <!-- 2. MÖBEL-TEMPLATE (IKEA KALLAX / CUSTOM) -->
+      <!-- 2. MÖBEL-TEMPLATE (IKEA KALLAX / STORKLINTA / CUSTOM) -->
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-3 text-xs">
-        <div class="text-xs font-bold text-device-accent tracking-wider">2. MÖBEL-GEOMETRIE (IN MM)</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-device-accent tracking-wider">2. MÖBEL-TYP &amp; GEOMETRIE (MM)</div>
+        </div>
+
+        <!-- Möbel-Typ Auswahl in der Maske -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-furniture-mode="kallax"
+            class="mode-switch-btn py-1.5 px-2 border font-bold text-[11px] bg-device-accent text-white border-device-accent">
+            KALLAX (REGAL)
+          </button>
+          <button type="button" data-furniture-mode="storklinta"
+            class="mode-switch-btn py-1.5 px-2 border font-bold text-[11px] bg-neutral-950 text-neutral-300 border-neutral-700 hover:text-white">
+            STORKLINTA (KOMMODE)
+          </button>
+        </div>
+
         <div>
-          <label class="block text-[10px] text-neutral-400">IKEA KALLAX VORLAGE:</label>
+          <label class="block text-[10px] text-neutral-400">IKEA MODELL-VORLAGE:</label>
           <select id="furniture-preset" class="w-full px-2 py-1.5 bg-neutral-950 border border-neutral-700 text-white font-bold">
-            <option value="kallax_4x4">KALLAX 4×4 (1470 × 1470 mm)</option>
-            <option value="kallax_2x4">KALLAX 2×4 (770 × 1470 mm)</option>
-            <option value="kallax_4x2">KALLAX 4×2 liegend (1470 × 770 mm)</option>
-            <option value="kallax_2x2">KALLAX 2×2 (770 × 770 mm)</option>
-            <option value="kallax_1x4">KALLAX 1×4 (420 × 1470 mm)</option>
-            <option value="kallax_5x5">KALLAX 5×5 (1820 × 1820 mm)</option>
+            <optgroup label="IKEA KALLAX (Regale)">
+              <option value="kallax_4x4">KALLAX 4×4 (1470 × 1470 mm)</option>
+              <option value="kallax_2x4">KALLAX 2×4 (770 × 1470 mm)</option>
+              <option value="kallax_4x2">KALLAX 4×2 liegend (1470 × 770 mm)</option>
+              <option value="kallax_2x2">KALLAX 2×2 (770 × 770 mm)</option>
+              <option value="kallax_1x4">KALLAX 1×4 (420 × 1470 mm)</option>
+              <option value="kallax_5x5">KALLAX 5×5 (1820 × 1820 mm)</option>
+            </optgroup>
+            <optgroup label="IKEA STORKLINTA (Kommoden — Stirnseite)">
+              <option value="storklinta_3">STORKLINTA 3 Schubladen (700 × 750 mm)</option>
+              <option value="storklinta_4">STORKLINTA 4 Schubladen (700 × 980 mm)</option>
+              <option value="storklinta_2">STORKLINTA 2 Schubladen (400 × 530 mm)</option>
+              <option value="storklinta_5">STORKLINTA 5 Schubladen (400 × 1200 mm)</option>
+              <option value="storklinta_6_tall">STORKLINTA 6 Schubladen hoch (700 × 1200 mm)</option>
+              <option value="storklinta_6_wide">STORKLINTA 6 Schubladen breit (1400 × 750 mm)</option>
+            </optgroup>
             <option value="custom">Eigene Masse eingeben...</option>
           </select>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-[11px]">
           <div>
-            <label class="block text-neutral-400">SPALTEN (FÄCHER):</label>
+            <label id="lbl-cfg-cols" class="block text-neutral-400">SPALTEN (FÄCHER):</label>
             <input type="number" id="cfg-cols" value="4" min="1" max="10" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
-            <label class="block text-neutral-400">ZEILEN (FÄCHER):</label>
+            <label id="lbl-cfg-rows" class="block text-neutral-400">ZEILEN (FÄCHER):</label>
             <input type="number" id="cfg-rows" value="4" min="1" max="10" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
-            <label class="block text-neutral-400">AUSSENRAHMEN (mm):</label>
-            <input type="number" id="cfg-outer" value="37" min="5" max="100" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+            <label id="lbl-cfg-outer" class="block text-neutral-400">AUSSENRAHMEN (mm):</label>
+            <input type="number" id="cfg-outer" value="37" min="0" max="150" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
-            <label class="block text-neutral-400">INNENSTEG (mm):</label>
-            <input type="number" id="cfg-inner" value="16" min="5" max="100" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+            <label id="lbl-cfg-inner" class="block text-neutral-400">INNENSTEG (mm):</label>
+            <input type="number" id="cfg-inner" value="16" min="0" max="150" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
-            <label class="block text-neutral-400">FACHBREITE (mm):</label>
-            <input type="number" id="cfg-cell-w" value="335" min="50" max="1000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+            <label id="lbl-cfg-cell-w" class="block text-neutral-400">FACHBREITE (mm):</label>
+            <input type="number" id="cfg-cell-w" value="335" min="50" max="1500" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
           <div>
-            <label class="block text-neutral-400">FACHHÖHE (mm):</label>
+            <label id="lbl-cfg-cell-h" class="block text-neutral-400">FACHHÖHE (mm):</label>
             <input type="number" id="cfg-cell-h" value="335" min="50" max="1000" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div id="wrap-top-h" class="hidden">
+            <label class="block text-neutral-400">DECKBLATT-KANTE (mm):</label>
+            <input type="number" id="cfg-top-h" value="18" min="0" max="120" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
+          </div>
+          <div id="wrap-plinth-h" class="hidden">
+            <label class="block text-neutral-400">SOCKEL UNTEN (mm):</label>
+            <input type="number" id="cfg-plinth-h" value="70" min="0" max="200" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
         </div>
       </div>
@@ -199,7 +232,7 @@
             <label class="block text-neutral-400">ABSTAND / GAP (mm):</label>
             <input type="number" id="cfg-gap" value="6" min="2" max="30" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
-          <div>
+          <div id="wrap-split-mode">
             <label class="block text-neutral-400">STEG-MODUS:</label>
             <select id="cfg-split-mode" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
               <option value="long">Durchgehend (Wenig Nähte)</option>
@@ -207,7 +240,7 @@
             </select>
           </div>
           <div class="col-span-2">
-            <label class="block text-neutral-400">TÜR / BOX RANDABZUG (mm pro Seite):</label>
+            <label id="lbl-insert-inset" class="block text-neutral-400">TÜR / BOX RANDABZUG (mm pro Seite):</label>
             <input type="number" id="cfg-insert-inset" value="2" min="0" max="20" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
           </div>
         </div>
@@ -242,7 +275,13 @@
       <div class="bg-neutral-900 border border-neutral-700 p-4 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold">A. VORSCHAU AUF DEM MÖBEL (<span id="lbl-furniture-dims">1470 × 1470 mm</span>)</div>
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="storklinta-quick-actions" class="hidden flex flex-wrap items-center gap-1.5">
+              <button type="button" data-storklinta-preset="all" class="px-2 py-0.5 bg-device-accent hover:bg-orange-600 text-white text-[10px] font-bold">ALLES AKTIV</button>
+              <button type="button" data-storklinta-preset="drawers" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-sky-300 border border-neutral-600 text-[10px] font-bold">NUR SCHUBLADEN</button>
+              <button type="button" data-storklinta-preset="frame" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600 text-[10px] font-bold">NUR STEGE/SOCKEL</button>
+              <button type="button" data-storklinta-preset="none" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-600 text-[10px] font-bold">↺ LEEREN</button>
+            </div>
             <button type="button" id="btn-clear-cells" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-600 text-[10px] font-bold">
               ↺ FÄCHER LEEREN
             </button>
@@ -252,18 +291,18 @@
             </label>
           </div>
         </div>
-        <div class="text-[11px] text-amber-300 font-bold">
+        <div id="preview-interaction-hint" class="text-[11px] text-amber-300 font-bold">
           💡 Klick auf ein Fach = <b>Offen → Türe → Box → Offen</b> (bekommt eigenen Sticker!) • Ziehen = Bild verschieben
         </div>
         <div class="w-full bg-[#15181d] border border-neutral-800 p-3 flex justify-center overflow-hidden">
-          <canvas id="preview-canvas" width="640" height="640" class="max-w-full max-h-[460px] cursor-pointer border border-neutral-700"></canvas>
+          <canvas id="preview-canvas" width="640" height="640" class="max-w-full max-h-[460px] cursor-pointer border border-neutral-700 touch-none"></canvas>
         </div>
       </div>
 
       <!-- B. OPTIMIERTER DRUCK- & ZUSCHNITT-BOGEN (NESTING) -->
       <div class="bg-thermal-paper text-thermal-ink border-2 border-neutral-800 p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-thermal-ink pb-1.5">
-          <div class="text-xs font-bold">B. OPTIMIERTER FOLIEN-SAMMELBOGEN (NUR DIE GEKLEBTEN STEGE)</div>
+          <div id="lbl-nesting-title" class="text-xs font-bold">B. OPTIMIERTER FOLIEN-SAMMELBOGEN (NUR DIE GEKLEBTEN STEGE)</div>
           <div id="lbl-sheet-size" class="text-xs font-bold bg-neutral-900 text-white px-2 py-0.5">
             BOGEN: 1000 × 0 mm
           </div>
@@ -291,15 +330,22 @@
 
   <script>
     const PRESETS = {
-      kallax_4x4: { cols: 4, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
-      kallax_2x4: { cols: 2, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
-      kallax_4x2: { cols: 4, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335 },
-      kallax_2x2: { cols: 2, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335 },
-      kallax_1x4: { cols: 1, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335 },
-      kallax_5x5: { cols: 5, rows: 5, outer: 37, inner: 16, cellW: 335, cellH: 335 }
+      kallax_4x4:        { mode: 'kallax',     cols: 4, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      kallax_2x4:        { mode: 'kallax',     cols: 2, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      kallax_4x2:        { mode: 'kallax',     cols: 4, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      kallax_2x2:        { mode: 'kallax',     cols: 2, rows: 2, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      kallax_1x4:        { mode: 'kallax',     cols: 1, rows: 4, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      kallax_5x5:        { mode: 'kallax',     cols: 5, rows: 5, outer: 37, inner: 16, cellW: 335, cellH: 335, topH: 37, plinthH: 37 },
+      storklinta_3:      { mode: 'storklinta', cols: 1, rows: 3, outer: 18, inner: 22, cellW: 664, cellH: 206, topH: 18, plinthH: 70 },
+      storklinta_4:      { mode: 'storklinta', cols: 1, rows: 4, outer: 18, inner: 20, cellW: 664, cellH: 208, topH: 18, plinthH: 70 },
+      storklinta_2:      { mode: 'storklinta', cols: 1, rows: 2, outer: 18, inner: 22, cellW: 364, cellH: 210, topH: 18, plinthH: 70 },
+      storklinta_5:      { mode: 'storklinta', cols: 1, rows: 5, outer: 18, inner: 20, cellW: 364, cellH: 206, topH: 18, plinthH: 70 },
+      storklinta_6_tall: { mode: 'storklinta', cols: 1, rows: 6, outer: 18, inner: 18, cellW: 664, cellH: 170, topH: 18, plinthH: 72 },
+      storklinta_6_wide: { mode: 'storklinta', cols: 2, rows: 3, outer: 18, inner: 22, cellW: 673, cellH: 206, topH: 18, plinthH: 70 }
     };
 
     const app = {
+      furnitureMode: 'kallax',
       img: null,
       offsetX: 0,
       offsetY: 0,
@@ -310,7 +356,8 @@
       dragStartY: 0,
       downClientX: 0,
       downClientY: 0,
-      cellStates: {}, // 'r-c' -> 'door' | 'box'
+      cellStates: {}, // KALLAX: 'r-c' -> 'door' | 'box'
+      storklintaSelected: {}, // STORKLINTA: zoneId -> boolean
       strips: [],
       placed: [],
       sheetW: 1000,
@@ -346,26 +393,154 @@
     app.img = createDemoArtworkCanvas();
 
     function getConfig() {
-      const cols = Math.max(1, Number(document.getElementById('cfg-cols').value) || 4);
-      const rows = Math.max(1, Number(document.getElementById('cfg-rows').value) || 4);
-      const outer = Math.max(5, Number(document.getElementById('cfg-outer').value) || 37);
-      const inner = Math.max(5, Number(document.getElementById('cfg-inner').value) || 16);
+      const mode = app.furnitureMode;
+      const cols = Math.max(1, Number(document.getElementById('cfg-cols').value) || 1);
+      const rows = Math.max(1, Number(document.getElementById('cfg-rows').value) || 3);
+      const outer = Math.max(0, Number(document.getElementById('cfg-outer').value) || 0);
+      const inner = Math.max(0, Number(document.getElementById('cfg-inner').value) || 0);
       const cellW = Math.max(40, Number(document.getElementById('cfg-cell-w').value) || 335);
-      const cellH = Math.max(40, Number(document.getElementById('cfg-cell-h').value) || 335);
-      const sheetW = Math.max(200, Number(document.getElementById('cfg-sheet-w').value) || 1000);
+      const cellH = Math.max(40, Number(document.getElementById('cfg-cell-h').value) || 200);
+      const topH = Math.max(0, Number(document.getElementById('cfg-top-h').value) || 0);
+      const plinthH = Math.max(0, Number(document.getElementById('cfg-plinth-h').value) || 0);
+      const sheetW = Math.max(200, Number(document.getElementById('cfg-sheet-w').value) || 841);
       const bleed = Math.max(0, Number(document.getElementById('cfg-bleed').value) || 0);
       const gap = Math.max(2, Number(document.getElementById('cfg-gap').value) || 6);
       const splitMode = document.getElementById('cfg-split-mode').value;
       const insertInset = Math.max(0, Number(document.getElementById('cfg-insert-inset').value) || 0);
 
-      const totalW = 2 * outer + cols * cellW + (cols - 1) * inner;
-      const totalH = 2 * outer + rows * cellH + (rows - 1) * inner;
+      if (mode === 'storklinta') {
+        const totalW = 2 * outer + cols * cellW + (cols - 1) * outer;
+        const totalH = topH + rows * cellH + (rows - 1) * inner + plinthH;
+        return { mode, cols, rows, outer, inner, cellW, cellH, topH, plinthH, totalW, totalH, sheetW, bleed, gap, splitMode, insertInset };
+      }
 
-      return { cols, rows, outer, inner, cellW, cellH, totalW, totalH, sheetW, bleed, gap, splitMode, insertInset };
+      const kOuter = Math.max(5, outer || 37);
+      const kInner = Math.max(5, inner || 16);
+      const totalW = 2 * kOuter + cols * cellW + (cols - 1) * kInner;
+      const totalH = 2 * kOuter + rows * cellH + (rows - 1) * kInner;
+
+      return { mode, cols, rows, outer: kOuter, inner: kInner, cellW, cellH, topH: kOuter, plinthH: kOuter, totalW, totalH, sheetW, bleed, gap, splitMode, insertInset };
+    }
+
+    // Alle einzeln anklickbaren Zonen der STORKLINTA-Stirnseite (ohne Überlappung)
+    function getStorklintaZones(cfg) {
+      const zones = [];
+      const { cols, rows, outer, inner, cellW, cellH, topH, plinthH, totalW, totalH, insertInset } = cfg;
+      const bodyH = Math.max(0, totalH - topH - plinthH);
+
+      if (topH > 0) {
+        zones.push({
+          id: 'DECKBLATT',
+          shortLabel: 'DECKBLATT',
+          kind: 'frame',
+          x: 0, y: 0, w: totalW, h: topH,
+          cutX: 0, cutY: 0, cutW: totalW, cutH: topH
+        });
+      }
+
+      if (outer > 0 && bodyH > 0) {
+        zones.push({
+          id: 'SEITE-L',
+          shortLabel: 'L',
+          kind: 'frame',
+          x: 0, y: topH, w: outer, h: bodyH,
+          cutX: 0, cutY: topH, cutW: outer, cutH: bodyH
+        });
+        zones.push({
+          id: 'SEITE-R',
+          shortLabel: 'R',
+          kind: 'frame',
+          x: totalW - outer, y: topH, w: outer, h: bodyH,
+          cutX: totalW - outer, cutY: topH, cutW: outer, cutH: bodyH
+        });
+        for (let c = 1; c < cols; c++) {
+          const mx = outer + c * cellW + (c - 1) * outer;
+          zones.push({
+            id: `MITTE-${c}`,
+            shortLabel: `M${c}`,
+            kind: 'frame',
+            x: mx, y: topH, w: outer, h: bodyH,
+            cutX: mx, cutY: topH, cutW: outer, cutH: bodyH
+          });
+        }
+      }
+
+      for (let c = 0; c < cols; c++) {
+        const colX = outer + c * (cellW + outer);
+        for (let r = 0; r < rows; r++) {
+          const dy = topH + r * (cellH + inner);
+          const dId = cols > 1 ? `SCHUBLADE-R${r + 1}C${c + 1}` : `SCHUBLADE-${r + 1}`;
+          const dShort = cols > 1 ? `S${r + 1}.${c + 1}` : `S${r + 1}`;
+          const inset = Math.min(insertInset || 0, Math.floor(Math.min(cellW, cellH) / 4));
+          zones.push({
+            id: dId,
+            shortLabel: dShort,
+            kind: 'drawer',
+            x: colX, y: dy, w: cellW, h: cellH,
+            cutX: colX + inset,
+            cutY: dy + inset,
+            cutW: Math.max(20, cellW - 2 * inset),
+            cutH: Math.max(20, cellH - 2 * inset)
+          });
+
+          if (r < rows - 1 && inner > 0) {
+            const gy = dy + cellH;
+            const gId = cols > 1 ? `Z-STEG-${r + 1}-C${c + 1}` : `Z-STEG-${r + 1}`;
+            const gShort = cols > 1 ? `Z${r + 1}.${c + 1}` : `Z${r + 1}`;
+            zones.push({
+              id: gId,
+              shortLabel: gShort,
+              kind: 'gap',
+              x: colX, y: gy, w: cellW, h: inner,
+              cutX: colX, cutY: gy, cutW: cellW, cutH: inner
+            });
+          }
+        }
+      }
+
+      if (plinthH > 0) {
+        zones.push({
+          id: 'SOCKEL',
+          shortLabel: 'SOCKEL',
+          kind: 'plinth',
+          x: 0, y: totalH - plinthH, w: totalW, h: plinthH,
+          cutX: 0, cutY: totalH - plinthH, cutW: totalW, cutH: plinthH
+        });
+      }
+
+      return zones;
+    }
+
+    function applyStorklintaQuickPreset(presetKind) {
+      const cfg = getConfig();
+      const zones = getStorklintaZones(cfg);
+      const next = {};
+      zones.forEach(z => {
+        if (presetKind === 'all') next[z.id] = true;
+        else if (presetKind === 'drawers' && z.kind === 'drawer') next[z.id] = true;
+        else if (presetKind === 'frame' && z.kind !== 'drawer') next[z.id] = true;
+      });
+      app.storklintaSelected = next;
+      updateAll();
     }
 
     // Berechnet alle einzelnen Klebe-Streifen (ohne Überlappung an den Ecken!)
     function computeFurnitureStrips(cfg) {
+      if (cfg.mode === 'storklinta') {
+        const zones = getStorklintaZones(cfg);
+        return zones
+          .filter(z => Boolean(app.storklintaSelected[z.id]))
+          .map(z => ({
+            id: z.id,
+            shortLabel: z.shortLabel,
+            x: z.cutX,
+            y: z.cutY,
+            w: z.cutW,
+            h: z.cutH,
+            kind: z.kind
+          }));
+      }
+
       const strips = [];
       const { cols, rows, outer, inner, cellW, cellH, totalW, totalH, splitMode } = cfg;
 
@@ -436,9 +611,12 @@
       return strips;
     }
 
-    // 2D Skyline Bin-Packer: Nutzt den freien Raum rechts neben langen Streifen (z.B. für Türen & Boxen!)
+    // 2D Skyline Bin-Packer: Nutzt den freien Raum rechts neben langen Streifen (z.B. für Türen, Boxen & Schubladen!)
     function nestStripsOnSheet(strips, cfg) {
       const { sheetW, bleed, gap } = cfg;
+      if (!strips || strips.length === 0) {
+        return { placed: [], sheetW, sheetH: 80 };
+      }
       const labelMarginMm = 8; // Platz im weissen Zwischenraum über jedem Streifen
       const rowGap = Math.max(gap, labelMarginMm);
       const usableW = Math.max(100, sheetW - 2 * gap);
@@ -619,21 +797,24 @@
       // Ersparnis berechnen
       const fullAreaM2 = (cfg.totalW * cfg.totalH) / 1e6;
       const cutAreaM2 = strips.reduce((sum, s) => sum + ((s.w + 2 * cfg.bleed) * (s.h + 2 * cfg.bleed)), 0) / 1e6;
-      const sheetAreaM2 = (sheetW * sheetH) / 1e6;
-      const savingsPct = Math.max(0, (1 - sheetAreaM2 / fullAreaM2) * 100);
+      const sheetAreaM2 = strips.length === 0 ? 0 : (sheetW * sheetH) / 1e6;
+      const savingsPct = strips.length === 0 ? 0 : Math.max(0, (1 - sheetAreaM2 / fullAreaM2) * 100);
 
       document.getElementById('lcd-full-area').textContent = `${fullAreaM2.toFixed(2)} m²`;
       document.getElementById('lcd-cut-area').textContent = `${sheetAreaM2.toFixed(2)} m²`;
       document.getElementById('lcd-savings').textContent = `${savingsPct.toFixed(1)}%`;
-      document.getElementById('lbl-furniture-dims').textContent = `${cfg.totalW} × ${cfg.totalH} mm (${strips.length} Streifen)`;
-      document.getElementById('lbl-sheet-size').textContent = `BOGEN: ${sheetW} × ${sheetH} mm (${sheetAreaM2.toFixed(2)} m²)`;
+      document.getElementById('lbl-furniture-dims').textContent = `${cfg.totalW} × ${cfg.totalH} mm (${strips.length} Teile)`;
+      document.getElementById('lbl-sheet-size').textContent = strips.length === 0
+        ? 'KEINE TEILE GEWÄHLT'
+        : `BOGEN: ${sheetW} × ${sheetH} mm (${sheetAreaM2.toFixed(2)} m²)`;
 
       renderPreviewCanvas(cfg, strips);
       renderNestingCanvas(cfg, placed, sheetW, sheetH, 0.9, 'nesting-canvas');
 
-      document.getElementById('strip-legend').innerHTML =
-        `<b>TEILELISTE (${strips.length} STREIFEN):</b> ` +
-        strips.map(s => `${s.id} (${Math.round(s.w)}×${Math.round(s.h)}mm)`).join(' • ');
+      document.getElementById('strip-legend').innerHTML = strips.length === 0
+        ? '<b>TEILELISTE:</b> Keine Teile ausgewählt — klicke oben in der Vorschau auf Schubladen, Sockel oder Stege.'
+        : `<b>TEILELISTE (${strips.length} TEILE):</b> ` +
+          strips.map(s => `${esc(s.id)} (${Math.round(s.w)}×${Math.round(s.h)}mm)`).join(' • ');
     }
 
     function renderPreviewCanvas(cfg, strips) {
@@ -658,7 +839,62 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      // Nur die aufgeklebten Stege sowie markierte Türen/Boxen in voller Deckkraft zeichnen
+      if (cfg.mode === 'storklinta') {
+        const zones = getStorklintaZones(cfg);
+        zones.forEach(z => {
+          const active = Boolean(app.storklintaSelected[z.id]);
+          const zx = z.x * pxPerMm;
+          const zy = z.y * pxPerMm;
+          const zw = z.w * pxPerMm;
+          const zh = z.h * pxPerMm;
+
+          if (active) {
+            const cx = z.cutX * pxPerMm;
+            const cy = z.cutY * pxPerMm;
+            const cw = z.cutW * pxPerMm;
+            const ch = z.cutH * pxPerMm;
+            ctx.drawImage(mapped, cx, cy, cw, ch, cx, cy, cw, ch);
+
+            const strokeCol = z.kind === 'drawer' ? '#38bdf8' : (z.kind === 'plinth' ? '#facc15' : '#ff5c35');
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = z.kind === 'drawer' ? 2 : 1.5;
+            ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+
+            if (cw >= 24 && ch >= 14) {
+              ctx.font = 'bold 10px monospace';
+              const tw = ctx.measureText(z.shortLabel).width;
+              const bw = tw + 8;
+              const bh = 14;
+              const bx = cw >= bw + 6 ? cx + 4 : cx + (cw - bw) / 2;
+              const by = ch >= bh + 6 ? cy + 3 : cy + (ch - bh) / 2;
+              ctx.fillStyle = 'rgba(0,0,0,0.78)';
+              ctx.fillRect(bx, by, bw, bh);
+              ctx.fillStyle = strokeCol;
+              ctx.fillText(z.shortLabel, bx + 4, by + 10.5);
+            }
+          } else {
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(zx + 0.5, zy + 0.5, Math.max(1, zw - 1), Math.max(1, zh - 1));
+            ctx.restore();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.font = 'bold 10px monospace';
+            const hint = `+ ${z.shortLabel}`;
+            const tw = ctx.measureText(hint).width;
+            if (zw >= tw + 6 && zh >= 12) {
+              ctx.fillText(hint, zx + (zw - tw) / 2, zy + zh / 2 + 3.5);
+            } else if (zh > zw && zw >= 10 && zh >= 20) {
+              ctx.fillText('+', zx + zw / 2 - 3, zy + zh / 2 + 3.5);
+            }
+          }
+        });
+        return;
+      }
+
+      // KALLAX: Nur die aufgeklebten Stege sowie markierte Türen/Boxen in voller Deckkraft zeichnen
       strips.forEach(s => {
         const sx = s.x * pxPerMm;
         const sy = s.y * pxPerMm;
@@ -706,6 +942,15 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      if (!placed || placed.length === 0) {
+        ctx.fillStyle = '#666666';
+        ctx.font = 'bold 14px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Keine Teile ausgewählt – bitte oben in der Vorschau Teile anklicken.', canvas.width / 2, canvas.height / 2 + 5);
+        ctx.textAlign = 'left';
+        return canvas;
+      }
+
       // Voll aufgelöstes Artwork auf Möbelgrösse rendern
       const mapped = renderArtworkMappedToFurniture(cfg, pxPerMm);
 
@@ -751,12 +996,16 @@
 
     // Export 1: Hochauflösender Druckbogen (PNG @ 3 px/mm ~ 76-150 DPI kompakt & scharf)
     document.getElementById('btn-export-png').addEventListener('click', () => {
+      if (app.placed.length === 0) {
+        alert('Bitte wähle zuerst mindestens ein Teil in der Vorschau aus.');
+        return;
+      }
       const cfg = getConfig();
       const exportCanvas = document.createElement('canvas');
       // 3 px/mm -> z.B. 1000mm = 3000px Breite (ideal für Online-Druckereien)
       renderNestingCanvas(cfg, app.placed, app.sheetW, app.sheetH, 3.0, exportCanvas);
       const link = document.createElement('a');
-      link.download = `kallax-folien-druckbogen-${app.sheetW}x${app.sheetH}mm.png`;
+      link.download = `${cfg.mode}-folien-druckbogen-${app.sheetW}x${app.sheetH}mm.png`;
       link.href = exportCanvas.toDataURL('image/png');
       link.click();
     });
@@ -853,6 +1102,10 @@
     }
 
     document.getElementById('btn-export-pdf').addEventListener('click', () => {
+      if (app.placed.length === 0) {
+        alert('Bitte wähle zuerst mindestens ein Teil in der Vorschau aus.');
+        return;
+      }
       const cfg = getConfig();
       const exportCanvas = document.createElement('canvas');
       // Sauberes Druckbild ohne aufgedruckte Pink-Linien (da /CutContour als Vektorpfad obenauf liegt)
@@ -860,13 +1113,17 @@
       const jpegUrl = exportCanvas.toDataURL('image/jpeg', 0.94);
       const pdfBlob = buildCutContourPdf(jpegUrl, exportCanvas.width, exportCanvas.height, app.sheetW, app.sheetH, app.placed, cfg.bleed);
       const link = document.createElement('a');
-      link.download = `kallax-CutContour-${app.sheetW}x${app.sheetH}mm.pdf`;
+      link.download = `${cfg.mode}-CutContour-${app.sheetW}x${app.sheetH}mm.pdf`;
       link.href = URL.createObjectURL(pdfBlob);
       link.click();
     });
 
     // Export 2: Plotter-Konturschnitt SVG (exakte mm-Masse)
     document.getElementById('btn-export-svg').addEventListener('click', () => {
+      if (app.placed.length === 0) {
+        alert('Bitte wähle zuerst mindestens ein Teil in der Vorschau aus.');
+        return;
+      }
       const cfg = getConfig();
       const rects = app.placed.map(p => {
         const x = (p.sheetX + cfg.bleed).toFixed(2);
@@ -882,13 +1139,17 @@ ${rects}
 </svg>`;
       const blob = new Blob([svg], { type: 'image/svg+xml' });
       const link = document.createElement('a');
-      link.download = `kallax-plotter-schnittpfad-${app.sheetW}x${app.sheetH}mm.svg`;
+      link.download = `${cfg.mode}-plotter-schnittpfad-${app.sheetW}x${app.sheetH}mm.svg`;
       link.href = URL.createObjectURL(blob);
       link.click();
     });
 
     // Export 3: Montage-Plan mit sauber zentrierten & gut lesbaren Beschriftungen
     document.getElementById('btn-export-plan').addEventListener('click', () => {
+      if (app.strips.length === 0) {
+        alert('Bitte wähle zuerst mindestens ein Teil in der Vorschau aus.');
+        return;
+      }
       const cfg = getConfig();
       const c = document.createElement('canvas');
       const pxPerMm = 1600 / Math.max(cfg.totalW, cfg.totalH);
@@ -955,22 +1216,87 @@ ${rects}
       });
 
       const link = document.createElement('a');
-      link.download = `kallax-montageplan-${cfg.cols}x${cfg.rows}.png`;
+      link.download = `${cfg.mode}-montageplan-${cfg.cols}x${cfg.rows}.png`;
       link.href = c.toDataURL('image/png');
       link.click();
     });
 
-    // Event-Bindings
-    document.getElementById('furniture-preset').addEventListener('change', (e) => {
-      const p = PRESETS[e.target.value];
+    function applyPreset(presetKey) {
+      const p = PRESETS[presetKey];
       if (!p) return;
+      setFurnitureMode(p.mode, false);
+      document.getElementById('furniture-preset').value = presetKey;
       document.getElementById('cfg-cols').value = p.cols;
       document.getElementById('cfg-rows').value = p.rows;
       document.getElementById('cfg-outer').value = p.outer;
       document.getElementById('cfg-inner').value = p.inner;
       document.getElementById('cfg-cell-w').value = p.cellW;
       document.getElementById('cfg-cell-h').value = p.cellH;
-      updateAll();
+      document.getElementById('cfg-top-h').value = p.topH;
+      document.getElementById('cfg-plinth-h').value = p.plinthH;
+      if (p.mode === 'storklinta') {
+        applyStorklintaQuickPreset('drawers');
+      } else {
+        updateAll();
+      }
+    }
+
+    function setFurnitureMode(mode, applyDefault = true) {
+      app.furnitureMode = mode;
+      const isStorklinta = mode === 'storklinta';
+
+      document.querySelectorAll('.mode-switch-btn').forEach(btn => {
+        const active = btn.getAttribute('data-furniture-mode') === mode;
+        btn.className = active
+          ? 'mode-switch-btn py-1.5 px-2 border font-bold text-[11px] bg-device-accent text-white border-device-accent'
+          : 'mode-switch-btn py-1.5 px-2 border font-bold text-[11px] bg-neutral-950 text-neutral-300 border-neutral-700 hover:text-white';
+      });
+
+      document.getElementById('wrap-top-h').classList.toggle('hidden', !isStorklinta);
+      document.getElementById('wrap-plinth-h').classList.toggle('hidden', !isStorklinta);
+      document.getElementById('wrap-split-mode').classList.toggle('hidden', isStorklinta);
+      document.getElementById('btn-clear-cells').classList.toggle('hidden', isStorklinta);
+      document.getElementById('storklinta-quick-actions').classList.toggle('hidden', !isStorklinta);
+
+      document.getElementById('lbl-cfg-cols').textContent = isStorklinta ? 'SPALTEN (KOMMODEN):' : 'SPALTEN (FÄCHER):';
+      document.getElementById('lbl-cfg-rows').textContent = isStorklinta ? 'SCHUBLADEN / SPALTE:' : 'ZEILEN (FÄCHER):';
+      document.getElementById('lbl-cfg-outer').textContent = isStorklinta ? 'SEITENKANTE (mm):' : 'AUSSENRAHMEN (mm):';
+      document.getElementById('lbl-cfg-inner').textContent = isStorklinta ? 'ZWISCHENSTEG (mm):' : 'INNENSTEG (mm):';
+      document.getElementById('lbl-cfg-cell-w').textContent = isStorklinta ? 'SCHUBLADE BREITE (mm):' : 'FACHBREITE (mm):';
+      document.getElementById('lbl-cfg-cell-h').textContent = isStorklinta ? 'SCHUBLADE HÖHE (mm):' : 'FACHHÖHE (mm):';
+      document.getElementById('lbl-insert-inset').textContent = isStorklinta
+        ? 'SCHUBLADEN-RANDABZUG (mm pro Seite):'
+        : 'TÜR / BOX RANDABZUG (mm pro Seite):';
+
+      document.getElementById('preview-interaction-hint').innerHTML = isStorklinta
+        ? '💡 Klick auf <b>jedes Teil der Stirnseite</b> (Deckblatt, Seiten, Schubladen, Zwischenstege, Sockel) = <b>Ein / Aus</b> • Ziehen = Bild verschieben'
+        : '💡 Klick auf ein Fach = <b>Offen → Türe → Box → Offen</b> (bekommt eigenen Sticker!) • Ziehen = Bild verschieben';
+
+      document.getElementById('lbl-nesting-title').textContent = isStorklinta
+        ? 'B. OPTIMIERTER FOLIEN-SAMMELBOGEN (GEWÄHLTE STORKLINTA-TEILE)'
+        : 'B. OPTIMIERTER FOLIEN-SAMMELBOGEN (NUR DIE GEKLEBTEN STEGE)';
+
+      if (applyDefault) {
+        applyPreset(isStorklinta ? 'storklinta_3' : 'kallax_4x4');
+      }
+    }
+
+    // Event-Bindings
+    document.querySelectorAll('.mode-switch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setFurnitureMode(btn.getAttribute('data-furniture-mode'), true);
+      });
+    });
+
+    document.querySelectorAll('[data-storklinta-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyStorklintaQuickPreset(btn.getAttribute('data-storklinta-preset'));
+      });
+    });
+
+    document.getElementById('furniture-preset').addEventListener('change', (e) => {
+      if (e.target.value === 'custom') return;
+      applyPreset(e.target.value);
     });
 
     document.getElementById('printer-preset').addEventListener('change', (e) => {
@@ -980,7 +1306,7 @@ ${rects}
       }
     });
 
-    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg', 'chk-print-marks'].forEach(id => {
+    ['cfg-cols', 'cfg-rows', 'cfg-outer', 'cfg-inner', 'cfg-cell-w', 'cfg-cell-h', 'cfg-top-h', 'cfg-plinth-h', 'cfg-sheet-w', 'cfg-bleed', 'cfg-gap', 'cfg-split-mode', 'cfg-insert-inset', 'chk-ghost-bg', 'chk-print-marks'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateAll);
     });
 
@@ -1035,30 +1361,43 @@ ${rects}
       loadFile(e.dataTransfer.files[0]);
     });
 
-    // Bild auf Vorschau-Canvas verschieben ODER Fach (Türe/Box) per Klick umschalten
+    // Bild auf Vorschau-Canvas verschieben ODER Teil per Klick umschalten (Maus & Touch via Pointer Events)
     const prevCanvas = document.getElementById('preview-canvas');
-    prevCanvas.addEventListener('mousedown', (e) => {
+    prevCanvas.addEventListener('pointerdown', (e) => {
       app.dragging = true;
       app.downClientX = e.clientX;
       app.downClientY = e.clientY;
       app.dragStartX = e.clientX - app.offsetX;
       app.dragStartY = e.clientY - app.offsetY;
+      prevCanvas.setPointerCapture?.(e.pointerId);
     });
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!app.dragging) return;
       app.offsetX = e.clientX - app.dragStartX;
       app.offsetY = e.clientY - app.dragStartY;
       updateAll();
     });
-    window.addEventListener('mouseup', (e) => {
+    window.addEventListener('pointerup', (e) => {
       if (!app.dragging) return;
       app.dragging = false;
       const moveDist = Math.hypot(e.clientX - app.downClientX, e.clientY - app.downClientY);
-      if (moveDist < 5 && e.target === prevCanvas) {
+      if (moveDist < 6 && e.target === prevCanvas) {
         const rect = prevCanvas.getBoundingClientRect();
         const cfg = getConfig();
         const mmX = ((e.clientX - rect.left) / rect.width) * cfg.totalW;
         const mmY = ((e.clientY - rect.top) / rect.height) * cfg.totalH;
+
+        if (cfg.mode === 'storklinta') {
+          const zones = getStorklintaZones(cfg);
+          for (const z of zones) {
+            if (mmX >= z.x && mmX <= z.x + z.w && mmY >= z.y && mmY <= z.y + z.h) {
+              app.storklintaSelected[z.id] = !app.storklintaSelected[z.id];
+              updateAll();
+              return;
+            }
+          }
+          return;
+        }
 
         for (let r = 0; r < cfg.rows; r++) {
           for (let c = 0; c < cfg.cols; c++) {
