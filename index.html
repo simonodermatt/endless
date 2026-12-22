@@ -4738,7 +4738,10 @@
       const tbody = document.getElementById('admin-artworks-tbody');
       tbody.innerHTML = state.artworks.map(a => {
         const safeCode = esc(a.artwork_code);
-        const vis = getVisualPairForItem(a);
+        let vis = { colorSrc: '', fallbackColor: '' };
+        try {
+          vis = getVisualPairForItem(a);
+        } catch (_e) {}
         return `
         <tr>
           <td class="py-1.5 px-2 w-14 align-middle">
@@ -4903,7 +4906,10 @@
             ${state.products.map(p => {
               const isPub = p.is_published !== false;
               const safeSku = esc(p.sku);
-              const vis = getVisualPairForItem(p);
+              let vis = { colorSrc: '', fallbackColor: '' };
+              try {
+                vis = getVisualPairForItem(p);
+              } catch (_e) {}
               return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
                 <button type="button" data-edit-prod="${safeSku}" title="Produkt ${safeSku} bearbeiten" class="w-9 h-9 border border-neutral-700 hover:border-amber-400 bg-neutral-900 overflow-hidden shrink-0">
@@ -5474,13 +5480,18 @@
 
     // A6 PDF Druckformat zwischen Admin-Tabs synchronisieren
     (function initCoaPdfModeSelectors() {
-      const savedMode = localStorage.getItem('amz_coa_pdf_mode') === 'a4-crop' ? 'a4-crop' : 'a6';
+      let savedMode = 'a6';
+      try {
+        savedMode = localStorage.getItem('amz_coa_pdf_mode') === 'a4-crop' ? 'a4-crop' : 'a6';
+      } catch (_e) {}
       const selects = document.querySelectorAll('.coa-pdf-mode-select');
       selects.forEach(sel => {
         sel.value = savedMode;
         sel.addEventListener('change', () => {
           const val = sel.value === 'a4-crop' ? 'a4-crop' : 'a6';
-          localStorage.setItem('amz_coa_pdf_mode', val);
+          try {
+            localStorage.setItem('amz_coa_pdf_mode', val);
+          } catch (_e) {}
           selects.forEach(other => { other.value = val; });
         });
       });
