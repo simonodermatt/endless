@@ -1,7 +1,7 @@
 /* ============================================================================
    AMZEICHNEN.CH — SERVICE WORKER (PWA + OFFLINE ARCHIV)
    ============================================================================ */
-const SHELL_CACHE = 'amz-shell-v7';
+const SHELL_CACHE = 'amz-shell-v8';
 const CDN_CACHE = 'amz-cdn-v1';
 const MEDIA_CACHE = 'amz-media-v1';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, CDN_CACHE, MEDIA_CACHE]);

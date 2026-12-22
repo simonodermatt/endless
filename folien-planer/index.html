@@ -87,7 +87,7 @@
         <div class="text-xs font-bold text-device-accent tracking-wider">1. KUNSTWERK / BILD WÄHLEN</div>
 
         <!-- Direkt aus Supabase laden -->
-        <div class="space-y-1.5 pb-2 border-b border-neutral-800">
+        <div class="space-y-2 pb-2.5 border-b border-neutral-800">
           <label class="block text-[10px] text-neutral-400">AUS SUPABASE-ARCHIV LADEN:</label>
           <div class="flex gap-1.5">
             <select id="supabase-art-select" class="flex-1 px-2 py-1.5 bg-neutral-950 border border-neutral-700 text-white text-[11px] truncate">
@@ -97,6 +97,15 @@
               LADEN
             </button>
           </div>
+          <!-- Vorschau-Streifen des ausgewählten Werks + Klickbare Bild-Übersicht -->
+          <div id="supabase-art-preview" class="hidden items-center gap-2.5 p-1.5 bg-neutral-950 border border-neutral-800">
+            <img id="supabase-art-preview-img" src="" alt="Ausgewähltes Werk" class="w-12 h-12 object-cover border border-neutral-700 shrink-0 bg-neutral-900">
+            <div class="min-w-0 flex-1">
+              <div id="supabase-art-preview-code" class="text-[10px] font-bold text-amber-300 truncate"></div>
+              <div id="supabase-art-preview-title" class="text-[11px] text-neutral-200 truncate"></div>
+            </div>
+          </div>
+          <div id="supabase-art-grid" class="hidden grid grid-cols-4 gap-1.5 max-h-44 overflow-y-auto pr-0.5 pt-0.5"></div>
           <div id="supabase-load-status" class="text-[10px] text-neutral-400"></div>
         </div>
 
@@ -1440,6 +1449,114 @@ ${rects}
       return false;
     }
 
+    function resolveArtworkPreviewUrl(art) {
+      const raw = art?.image_color_url || art?.image_hd_url || '';
+      if (!isSafeImageUrl(raw)) return '';
+      return raw.startsWith('/') ? `${SUPABASE_URL}${raw}` : raw;
+    }
+
+    function updateSelectedArtworkPreview(code) {
+      const box = document.getElementById('supabase-art-preview');
+      const imgEl = document.getElementById('supabase-art-preview-img');
+      const codeEl = document.getElementById('supabase-art-preview-code');
+      const titleEl = document.getElementById('supabase-art-preview-title');
+      const grid = document.getElementById('supabase-art-grid');
+      const art = supabaseArtworks.find(a => a.artwork_code === code);
+
+      if (grid) {
+        grid.querySelectorAll('[data-art-thumb]').forEach(btn => {
+          const isMatch = btn.getAttribute('data-art-thumb') === code;
+          btn.classList.toggle('border-device-accent', isMatch);
+          btn.classList.toggle('ring-1', isMatch);
+          btn.classList.toggle('ring-device-accent', isMatch);
+          btn.classList.toggle('border-neutral-700', !isMatch);
+        });
+      }
+
+      if (!art || !box || !imgEl) {
+        if (box) {
+          box.classList.add('hidden');
+          box.classList.remove('flex');
+        }
+        return;
+      }
+
+      const previewUrl = resolveArtworkPreviewUrl(art);
+      imgEl.src = previewUrl;
+      imgEl.alt = art.title_de || art.artwork_code || '';
+      codeEl.textContent = art.artwork_code || '';
+      titleEl.textContent = art.title_de || '-';
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+    }
+
+    function loadSupabaseArtworkByCode(code) {
+      const art = supabaseArtworks.find(a => a.artwork_code === code);
+      const statusEl = document.getElementById('supabase-load-status');
+      if (!art) return;
+
+      const url = art.image_hd_url || art.image_color_url;
+      if (!isSafeImageUrl(url)) {
+        statusEl.textContent = `Ungültige Bild-URL für ${art.artwork_code}.`;
+        return;
+      }
+      const fullUrl = url.startsWith('/') ? `${SUPABASE_URL}${url}` : url;
+      statusEl.textContent = `Lade ${art.artwork_code}...`;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        app.img = img;
+        app.offsetX = 0;
+        app.offsetY = 0;
+        updateAll();
+        statusEl.textContent = `✓ ${art.artwork_code} (${img.width}×${img.height}px) geladen!`;
+      };
+      img.onerror = () => {
+        statusEl.textContent = `Fehler beim Laden von ${art.artwork_code} (Bild-URL prüfen).`;
+      };
+      img.src = fullUrl;
+    }
+
+    function renderSupabaseArtworkPicker() {
+      const sel = document.getElementById('supabase-art-select');
+      const grid = document.getElementById('supabase-art-grid');
+      if (!sel) return;
+
+      sel.innerHTML = supabaseArtworks.map(a =>
+        `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
+      ).join('');
+
+      if (grid) {
+        grid.innerHTML = supabaseArtworks.map(a => {
+          const safeCode = esc(a.artwork_code);
+          const safeUrl = esc(resolveArtworkPreviewUrl(a));
+          const safeTitle = esc(a.title_de || a.artwork_code);
+          return `
+            <button type="button" data-art-thumb="${safeCode}" title="${safeCode} — ${safeTitle}"
+              class="group relative aspect-square bg-neutral-950 border border-neutral-700 hover:border-amber-400 overflow-hidden text-left">
+              ${safeUrl ? `<img src="${safeUrl}" loading="lazy" alt="${safeTitle}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">` : ''}
+              <span class="absolute inset-x-0 bottom-0 px-1 py-0.5 bg-black/80 text-[8px] text-amber-300 font-bold truncate">${safeCode}</span>
+            </button>
+          `;
+        }).join('');
+        grid.classList.remove('hidden');
+
+        grid.querySelectorAll('[data-art-thumb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-art-thumb');
+            sel.value = code;
+            updateSelectedArtworkPreview(code);
+            loadSupabaseArtworkByCode(code);
+          });
+        });
+      }
+
+      if (supabaseArtworks.length > 0) {
+        updateSelectedArtworkPreview(sel.value || supabaseArtworks[0].artwork_code);
+      }
+    }
+
     async function loadArtworksFromSupabase() {
       const sel = document.getElementById('supabase-art-select');
       const statusEl = document.getElementById('supabase-load-status');
@@ -1466,19 +1583,15 @@ ${rects}
           localStorage.setItem('amz_folien_artworks_v1', JSON.stringify(supabaseArtworks));
         } catch (_e) {}
 
-        sel.innerHTML = supabaseArtworks.map(a =>
-          `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
-        ).join('');
-        statusEl.textContent = `✓ ${supabaseArtworks.length} Werke aus Supabase bereit.`;
+        renderSupabaseArtworkPicker();
+        statusEl.textContent = `✓ ${supabaseArtworks.length} Werke bereit (Klick auf Vorschau lädt direkt).`;
       } catch (err) {
         try {
           const cachedRaw = localStorage.getItem('amz_folien_artworks_v1');
           const cached = cachedRaw ? JSON.parse(cachedRaw) : [];
           if (Array.isArray(cached) && cached.length > 0) {
             supabaseArtworks = cached;
-            sel.innerHTML = supabaseArtworks.map(a =>
-              `<option value="${esc(a.artwork_code)}">${esc(a.artwork_code)} — ${esc(a.title_de)}</option>`
-            ).join('');
+            renderSupabaseArtworkPicker();
             statusEl.textContent = `OFFLINE // ${supabaseArtworks.length} Werke aus Lokal-Cache geladen.`;
             return;
           }
@@ -1488,33 +1601,14 @@ ${rects}
       }
     }
 
+    document.getElementById('supabase-art-select').addEventListener('change', (e) => {
+      updateSelectedArtworkPreview(e.target.value);
+    });
+
     document.getElementById('btn-load-supabase-art').addEventListener('click', () => {
       const code = document.getElementById('supabase-art-select').value;
-      const art = supabaseArtworks.find(a => a.artwork_code === code);
-      const statusEl = document.getElementById('supabase-load-status');
-      if (!art) return;
-
-      const url = art.image_hd_url || art.image_color_url;
-      if (!isSafeImageUrl(url)) {
-        statusEl.textContent = `Ungültige Bild-URL für ${art.artwork_code}.`;
-        return;
-      }
-      const fullUrl = url.startsWith('/') ? `${SUPABASE_URL}${url}` : url;
-      statusEl.textContent = `Lade ${art.artwork_code}...`;
-
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        app.img = img;
-        app.offsetX = 0;
-        app.offsetY = 0;
-        updateAll();
-        statusEl.textContent = `✓ ${art.artwork_code} (${img.width}×${img.height}px) geladen!`;
-      };
-      img.onerror = () => {
-        statusEl.textContent = `Fehler beim Laden von ${art.artwork_code} (Bild-URL prüfen).`;
-      };
-      img.src = fullUrl;
+      updateSelectedArtworkPreview(code);
+      loadSupabaseArtworkByCode(code);
     });
 
     if ('serviceWorker' in navigator) {
