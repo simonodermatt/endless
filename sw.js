@@ -1,7 +1,7 @@
 /* ============================================================================
    AMZEICHNEN.CH — SERVICE WORKER (PWA + OFFLINE ARCHIV)
    ============================================================================ */
-const SHELL_CACHE = 'amz-shell-v4';
+const SHELL_CACHE = 'amz-shell-v5';
 const CDN_CACHE = 'amz-cdn-v1';
 const MEDIA_CACHE = 'amz-media-v1';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, CDN_CACHE, MEDIA_CACHE]);
@@ -16,6 +16,7 @@ const SHELL_URLS = [
   './manifest.webmanifest',
   './favicon.ico',
   './assets/logo-si.png',
+  './assets/coa-generator.js',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',

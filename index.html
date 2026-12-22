@@ -24,7 +24,10 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <!-- Supabase JS v2 CDN (gepinnte Version mit SRI) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+
+  <!-- Lokaler QR-Code & A6-300g/m² Archivzertifikat PDF Generator (offline-fähig) -->
+  <script src="./assets/coa-generator.js"></script>
 
   <!-- Monospace & Retro Display Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1311,11 +1314,21 @@
 
             <!-- BESTANDSLISTE ALLER KUNSTWERKE IN SUPABASE -->
             <div class="bg-neutral-950 border border-neutral-800 p-4">
-              <h4 class="font-bold text-xs text-neutral-300 mb-3">BESTAND & SCHNELLSCHALTER (SUPABASE `public.artworks`):</h4>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h4 class="font-bold text-xs text-neutral-300">BESTAND & SCHNELLSCHALTER (SUPABASE `public.artworks`):</h4>
+                <label class="flex items-center gap-2 text-[10px] text-neutral-400">
+                  <span>A6 PDF-DRUCKFORMAT:</span>
+                  <select id="coa-pdf-mode-artworks" class="coa-pdf-mode-select px-2 py-1 bg-neutral-900 border border-neutral-700 text-neutral-200 text-[11px]">
+                    <option value="a6">A6 Einzelkarte (105 × 148 mm)</option>
+                    <option value="a4-crop">A4-Bogen mit Schnittmarken (für A4-Karton)</option>
+                  </select>
+                </label>
+              </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-[11px] border-collapse">
                   <thead>
                     <tr class="border-b border-neutral-700 text-neutral-400">
+                      <th class="py-1.5 px-2">BILD</th>
                       <th class="py-1.5 px-2">CODE</th>
                       <th class="py-1.5 px-2">DATUM</th>
                       <th class="py-1.5 px-2">TITEL</th>
@@ -1323,7 +1336,7 @@
                       <th class="py-1.5 px-2">RAHMUNG</th>
                       <th class="py-1.5 px-2">PREIS</th>
                       <th class="py-1.5 px-2">STATUS</th>
-                      <th class="py-1.5 px-2">AKTIONEN / 80mm DRUCK</th>
+                      <th class="py-1.5 px-2">AKTIONEN / CoA-DRUCK</th>
                     </tr>
                   </thead>
                   <tbody id="admin-artworks-tbody" class="divide-y divide-neutral-800">
@@ -1713,7 +1726,11 @@
                   <h3 class="font-bold text-sm text-device-yellow">BESTELLUNGEN &amp; RESERVATIONEN (`public.receipt_orders`)</h3>
                   <div class="text-[10px] text-neutral-400">Status pflegen, TWINT/IBAN oder „Gut zum Druck“ senden, 80mm-Bon drucken.</div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="coa-pdf-mode-orders" class="coa-pdf-mode-select px-2 py-1 bg-neutral-900 border border-neutral-700 text-neutral-200 text-[11px]" title="Format für A6 300g/m² PDF-Export">
+                    <option value="a6">PDF: A6 Einzelkarte</option>
+                    <option value="a4-crop">PDF: A4-Bogen + Schnittmarken</option>
+                  </select>
                   <select id="admin-orders-filter" class="px-2 py-1 bg-neutral-900 border border-neutral-700 text-white text-[11px]">
                     <option value="ALL">ALLE STATUS</option>
                     <option value="eingegangen">EINGEGANGEN</option>
@@ -4101,21 +4118,41 @@
     });
 
     /* ---------------------------------------------------------------------
-       10. PHYSISCHER 80mm THERMODRUCKER-GENERATOR (@media print)
+       10. PHYSISCHER 80mm THERMODRUCKER & A6 ARCHIVKARTE (QR + CoA)
        --------------------------------------------------------------------- */
-    function print80mmArtworkCoA(art) {
+    function buildQrImgMarkup(url, labelText) {
+      try {
+        if (!window.AmZeichnenCoA?.createQrDataUrl) return '';
+        const qrSrc = window.AmZeichnenCoA.createQrDataUrl(url, 5, 2);
+        return `
+          <div style="text-align:center; margin-top:8px;">
+            <img src="${qrSrc}" alt="QR-Code" style="width:28mm; height:28mm; display:inline-block; image-rendering:pixelated; border:1px solid #000;">
+            ${labelText ? `<div style="font-size:8px; margin-top:3px;">${esc(labelText)}</div>` : ''}
+          </div>
+        `;
+      } catch (_e) {
+        return '';
+      }
+    }
+
+    function print80mmArtworkCoA(art, orderCtx = null) {
       const visuals = getVisualPairForItem(art);
       const sheet = document.getElementById('thermal-print-sheet');
       const now = new Date().toLocaleString('de-CH');
+      const permalink = `https://amzeichnen.ch/?id=${encodeURIComponent(art.artwork_code || '')}`;
+      const qrMarkup = buildQrImgMarkup(permalink, 'SCAN FÜR WERK-PERMALINK');
 
       sheet.innerHTML = `
         <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:6px;">
           <div style="font-size:14px; font-weight:bold;">*** ATELIER AMZEICHNEN.CH ***</div>
           <div style="font-size:10px;">ECHTHEITSZERTIFIKAT // DUAL-RECEIPT CoA</div>
-          <div style="font-size:9px;">LUZERN / BERN • ${esc(now)}</div>
+          <div style="font-size:9px;">LUZERN • ${esc(now)}</div>
         </div>
         <div style="padding:6px 0; border-bottom:1px dashed #000;">
           <div><b>WERK-ID:</b> ${esc(art.artwork_code)}</div>
+          ${orderCtx?.coaHash ? `<div><b>COA-HASH:</b> ${esc(orderCtx.coaHash)}</div>` : ''}
+          ${orderCtx?.receiptNo ? `<div><b>BELEG-NR:</b> ${esc(orderCtx.receiptNo)}</div>` : ''}
+          ${orderCtx?.customerName ? `<div><b>SAMMLER:</b> ${esc(orderCtx.customerName)}</div>` : ''}
           <div><b>DATUM:</b> ${esc(getArtworkDate(art))}</div>
           <div><b>TITEL:</b> ${esc(art.title_de)}</div>
           <div><b>SERIE:</b> ${esc(art.series_name || '-')}</div>
@@ -4134,8 +4171,9 @@
           <div style="margin-top:12px; border-top:1px solid #000; padding-top:4px;">
             HANDSIGNATUR KÜNSTLER (SIMON):<br><br>____________________________________
           </div>
-          <div style="text-align:center; margin-top:8px; font-weight:bold;">
-            PERMALINK: https://amzeichnen.ch/?id=${encodeURIComponent(art.artwork_code || '')}
+          ${qrMarkup}
+          <div style="text-align:center; margin-top:4px; font-weight:bold; word-break:break-all;">
+            PERMALINK: ${esc(permalink)}
           </div>
         </div>
       `;
@@ -4146,6 +4184,15 @@
     function print80mmReceiptOrder(order) {
       const sheet = document.getElementById('thermal-print-sheet');
       const now = new Date().toLocaleString('de-CH');
+      const items = Array.isArray(order.items) ? order.items : [];
+      const firstArtItem = items.find(i => state.artworks.some(a => a.artwork_code === i.code));
+      const qrTarget = firstArtItem
+        ? `https://amzeichnen.ch/?id=${encodeURIComponent(firstArtItem.code)}`
+        : 'https://amzeichnen.ch/';
+      const qrMarkup = buildQrImgMarkup(
+        qrTarget,
+        firstArtItem ? `WERK-PERMALINK: ${firstArtItem.code}` : 'ATELIER ARCHIV: AMZEICHNEN.CH'
+      );
 
       sheet.innerHTML = `
         <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:6px;">
@@ -4160,7 +4207,7 @@
           <div><b>CoA-HASH:</b> ${esc(order.coaHash)}</div>
         </div>
         <div style="padding:6px 0; border-bottom:1px dashed #000;">
-          ${order.items.map(i => `<div>${esc(i.qty)}x [${esc(i.code)}] ${esc(i.title)} — ${(i.price * i.qty).toFixed(2)} CHF</div>`).join('')}
+          ${items.map(i => `<div>${esc(i.qty)}x [${esc(i.code)}] ${esc(i.title)} — ${(i.price * i.qty).toFixed(2)} CHF</div>`).join('')}
         </div>
         <div style="padding:6px 0; font-weight:bold;">
           <div>VERSAND CH: ${order.shipping.toFixed(2)} CHF</div>
@@ -4170,10 +4217,48 @@
         <div style="border-top:1px dashed #000; padding-top:6px; text-align:center; font-size:9px;">
           GUTSCHEIN FÜR DEINEN NÄCHSTEN DROP / WORKSHOP:<br>
           <b>CODE: LABOR-15 (15 CHF RABATT AB 100 CHF)</b>
+          ${qrMarkup}
         </div>
       `;
 
       window.print();
+    }
+
+    function getSelectedCoaPdfMode() {
+      const el = document.getElementById('coa-pdf-mode-artworks') || document.getElementById('coa-pdf-mode-orders');
+      return el?.value === 'a4-crop' ? 'a4-crop' : 'a6';
+    }
+
+    async function downloadArtworkCoAPdf(art, orderCtx = null, statusEl = null) {
+      if (!window.AmZeichnenCoA?.downloadA6ArchivalCertificatePdf) {
+        alert('A6 PDF-Generator konnte nicht geladen werden.');
+        return;
+      }
+      try {
+        if (statusEl) {
+          statusEl.textContent = `Erzeuge A6 Archiv-PDF für ${art.artwork_code}...`;
+          statusEl.className = 'text-[11px] font-bold text-neutral-300';
+        }
+        const visuals = getVisualPairForItem(art);
+        const res = await window.AmZeichnenCoA.downloadA6ArchivalCertificatePdf(art, {
+          pageMode: getSelectedCoaPdfMode(),
+          orderCtx,
+          ditherSrc: visuals.ditherSrc,
+          logoUrl: './assets/logo-si.png',
+          artworkDate: getArtworkDate(art),
+          materialDisplay: getMaterialDisplay(art),
+          framingDisplay: getFramingDisplay(art)
+        });
+        if (statusEl) {
+          statusEl.textContent = `✓ PDF erstellt: ${res.filename}`;
+          statusEl.className = 'text-[11px] font-bold text-emerald-400';
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `PDF-Fehler: ${err.message || err}`;
+          statusEl.className = 'text-[11px] font-bold text-red-400';
+        }
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -4653,15 +4738,21 @@
       const tbody = document.getElementById('admin-artworks-tbody');
       tbody.innerHTML = state.artworks.map(a => {
         const safeCode = esc(a.artwork_code);
+        const vis = getVisualPairForItem(a);
         return `
         <tr>
-          <td class="py-1.5 px-2 font-bold text-amber-300">${safeCode}</td>
-          <td class="py-1.5 px-2 text-neutral-400">${esc(getArtworkDate(a))}</td>
-          <td class="py-1.5 px-2">${esc(a.title_de)}</td>
-          <td class="py-1.5 px-2 text-neutral-400">${esc(getCategoryMeta(a.category).name_de)}</td>
-          <td class="py-1.5 px-2 text-neutral-300">${esc(getFramingDisplay(a))}</td>
-          <td class="py-1.5 px-2 font-bold">${Number(a.price_chf).toFixed(2)} CHF</td>
-          <td class="py-1.5 px-2 space-x-1">
+          <td class="py-1.5 px-2 w-14 align-middle">
+            <button type="button" data-edit-art="${safeCode}" title="Werk ${safeCode} bearbeiten" class="block w-12 h-12 border border-neutral-700 hover:border-amber-400 bg-neutral-900 overflow-hidden shrink-0">
+              <img src="${vis.colorSrc}" onerror="this.onerror=null;this.src='${vis.fallbackColor}';" loading="lazy" alt="${esc(a.title_de)}" class="w-full h-full object-cover">
+            </button>
+          </td>
+          <td class="py-1.5 px-2 font-bold text-amber-300 align-middle">${safeCode}</td>
+          <td class="py-1.5 px-2 text-neutral-400 align-middle">${esc(getArtworkDate(a))}</td>
+          <td class="py-1.5 px-2 align-middle">${esc(a.title_de)}</td>
+          <td class="py-1.5 px-2 text-neutral-400 align-middle">${esc(getCategoryMeta(a.category).name_de)}</td>
+          <td class="py-1.5 px-2 text-neutral-300 align-middle">${esc(getFramingDisplay(a))}</td>
+          <td class="py-1.5 px-2 font-bold align-middle">${Number(a.price_chf).toFixed(2)} CHF</td>
+          <td class="py-1.5 px-2 space-x-1 align-middle">
             <span class="px-1.5 py-0.5 border ${a.is_published ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
               ${a.is_published ? 'LIVE' : 'ENTWURF'}
             </span>
@@ -4669,16 +4760,19 @@
               ${esc((a.status || '').toUpperCase())}
             </span>
           </td>
-          <td class="py-1.5 px-2 flex flex-wrap gap-1">
-            <button type="button" data-toggle-publish="${safeCode}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
-              ${a.is_published ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
-            </button>
-            <button type="button" data-edit-art="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
-            <button type="button" data-toggle-sold="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
-              ${a.status === 'sold' ? 'AUF VERFÜGBAR' : 'ALS VERKAUFT'}
-            </button>
-            <button type="button" data-print-coa="${safeCode}" class="px-2 py-0.5 bg-device-accent text-white font-bold">🖨️ 80mm BON</button>
-            <button type="button" data-del-art="${safeCode}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+          <td class="py-1.5 px-2 align-middle">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-toggle-publish="${safeCode}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
+                ${a.is_published ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
+              </button>
+              <button type="button" data-edit-art="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
+              <button type="button" data-toggle-sold="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
+                ${a.status === 'sold' ? 'AUF VERFÜGBAR' : 'ALS VERKAUFT'}
+              </button>
+              <button type="button" data-print-coa="${safeCode}" class="px-2 py-0.5 bg-device-accent text-white font-bold">🖨️ 80mm BON</button>
+              <button type="button" data-print-a6-coa="${safeCode}" class="px-2 py-0.5 bg-amber-900/70 hover:bg-amber-800 text-amber-100 border border-amber-600 font-bold">📜 A6 PDF</button>
+              <button type="button" data-del-art="${safeCode}" class="px-2 py-0.5 bg-red-950/60 hover:bg-red-800 text-red-200 border border-red-700">LÖSCHEN</button>
+            </div>
           </td>
         </tr>
       `;
@@ -4745,6 +4839,7 @@
               updateAdminDitherPreview();
             }
           );
+          document.getElementById('form-admin-artwork')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
 
@@ -4769,6 +4864,14 @@
         btn.addEventListener('click', () => {
           const art = state.artworks.find(x => x.artwork_code === btn.getAttribute('data-print-coa'));
           if (art) print80mmArtworkCoA(art);
+        });
+      });
+
+      tbody.querySelectorAll('[data-print-a6-coa]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const art = state.artworks.find(x => x.artwork_code === btn.getAttribute('data-print-a6-coa'));
+          const statusEl = document.getElementById('admin-save-status');
+          if (art) downloadArtworkCoAPdf(art, null, statusEl);
         });
       });
 
@@ -4800,8 +4903,12 @@
             ${state.products.map(p => {
               const isPub = p.is_published !== false;
               const safeSku = esc(p.sku);
+              const vis = getVisualPairForItem(p);
               return `
               <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 py-1.5 text-[11px] gap-2">
+                <button type="button" data-edit-prod="${safeSku}" title="Produkt ${safeSku} bearbeiten" class="w-9 h-9 border border-neutral-700 hover:border-amber-400 bg-neutral-900 overflow-hidden shrink-0">
+                  <img src="${vis.colorSrc}" onerror="this.onerror=null;this.src='${vis.fallbackColor}';" loading="lazy" alt="${esc(p.title_de)}" class="w-full h-full object-cover">
+                </button>
                 <span class="text-amber-300 font-bold">${safeSku}</span>
                 <span class="px-1.5 py-0.5 text-[9px] font-bold border ${isPub ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-neutral-800 text-neutral-400 border-neutral-600'}">${isPub ? 'VERÖFFENTLICHT' : 'ENTWURF'}</span>
                 <span class="text-neutral-200 flex-1 truncate">${esc(p.title_de)}</span>
@@ -5242,6 +5349,14 @@
               <button type="button" class="btn-print-admin-order px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[11px] font-bold" data-order-id="${safeId}">
                 🖨️ 80mm BON
               </button>
+              ${items.filter(it => state.artworks.some(a => a.artwork_code === it.code)).map(it => `
+                <button type="button" class="btn-order-art-80mm px-2 py-1 bg-device-accent hover:bg-orange-600 text-white text-[11px] font-bold" data-order-id="${safeId}" data-art-code="${esc(it.code)}">
+                  🖨️ 80mm CoA (${esc(it.code)})
+                </button>
+                <button type="button" class="btn-order-art-a6 px-2 py-1 bg-amber-900/70 hover:bg-amber-800 text-amber-100 border border-amber-600 text-[11px] font-bold" data-order-id="${safeId}" data-art-code="${esc(it.code)}">
+                  📜 A6 CoA (${esc(it.code)})
+                </button>
+              `).join('')}
             </div>
           </div>
         `;
@@ -5306,6 +5421,35 @@
           });
         });
       });
+
+      listEl.querySelectorAll('.btn-order-art-80mm').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const o = state.orders.find(x => x.id === btn.getAttribute('data-order-id'));
+          const art = state.artworks.find(a => a.artwork_code === btn.getAttribute('data-art-code'));
+          if (o && art) {
+            print80mmArtworkCoA(art, {
+              receiptNo: o.receipt_number,
+              coaHash: o.coa_verification_hash || '-',
+              customerName: o.customer_name || '-'
+            });
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.btn-order-art-a6').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const o = state.orders.find(x => x.id === btn.getAttribute('data-order-id'));
+          const art = state.artworks.find(a => a.artwork_code === btn.getAttribute('data-art-code'));
+          const statusMsg = document.getElementById('admin-orders-status-msg');
+          if (o && art) {
+            downloadArtworkCoAPdf(art, {
+              receiptNo: o.receipt_number,
+              coaHash: o.coa_verification_hash || '-',
+              customerName: o.customer_name || '-'
+            }, statusMsg);
+          }
+        });
+      });
     }
 
     function renderAdminSubscribers() {
@@ -5327,6 +5471,20 @@
 
     document.getElementById('admin-orders-filter')?.addEventListener('change', renderAdminOrders);
     document.getElementById('btn-refresh-orders')?.addEventListener('click', loadAdminOrders);
+
+    // A6 PDF Druckformat zwischen Admin-Tabs synchronisieren
+    (function initCoaPdfModeSelectors() {
+      const savedMode = localStorage.getItem('amz_coa_pdf_mode') === 'a4-crop' ? 'a4-crop' : 'a6';
+      const selects = document.querySelectorAll('.coa-pdf-mode-select');
+      selects.forEach(sel => {
+        sel.value = savedMode;
+        sel.addEventListener('change', () => {
+          const val = sel.value === 'a4-crop' ? 'a4-crop' : 'a6';
+          localStorage.setItem('amz_coa_pdf_mode', val);
+          selects.forEach(other => { other.value = val; });
+        });
+      });
+    })();
 
     document.getElementById('btn-reset-artwork-form').addEventListener('click', () => {
       isEditingArtwork = false;
