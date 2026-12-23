@@ -1136,17 +1136,63 @@
                   </button>
                 </div>
 
-                <!-- DRAG & DROP BILD-LABOR MIT LIVE 1-BIT DITHERING -->
+                <!-- DRAG & DROP BILD-LABOR MIT VORSCHAU, BEGRADIGEN & AUSSCHNITT -->
                 <div class="p-3 border-2 border-dashed border-neutral-700 bg-neutral-900/60 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label class="font-bold text-xs text-white cursor-pointer">
-                      📷 1. KUNSTWERK-FOTO WÄHLEN (AUTO-WEBP & 384PX 1-BIT DITHER):
-                      <input type="file" id="admin-img-input" accept="image/*" class="block mt-1 text-[11px] text-neutral-300">
-                    </label>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                    <!-- Links: Interaktive Bildvorschau (Drag zum Verschieben + Ausrichtungsgitter) -->
+                    <div class="sm:col-span-5 space-y-1">
+                      <div class="flex items-center justify-between text-[10px] text-neutral-400">
+                        <span class="font-bold text-neutral-200">BILDAUSSCHNITT &amp; VORSCHAU</span>
+                        <span id="admin-crop-dims" class="text-[9px] text-neutral-500"></span>
+                      </div>
+                      <div class="bg-neutral-950 border border-neutral-700 p-1 flex items-center justify-center min-h-[140px]">
+                        <canvas id="admin-crop-preview-canvas" width="320" height="240"
+                          title="Ziehen zum Verschieben des Ausschnitts"
+                          class="max-w-full max-h-44 w-auto h-auto cursor-move touch-none border border-neutral-800 bg-[#F4F4F0]"></canvas>
+                      </div>
+                      <div class="text-[9px] text-neutral-500 text-center">Tipp: Bild direkt ziehen zum Verschieben</div>
+                    </div>
+
+                    <!-- Rechts: Foto-Wahl + Begradigen / Zoom / Ausschnitt -->
+                    <div class="sm:col-span-7 space-y-2.5 text-[11px]">
+                      <label class="block font-bold text-xs text-white cursor-pointer">
+                        📷 1. KUNSTWERK-FOTO WÄHLEN:
+                        <input type="file" id="admin-img-input" accept="image/*" class="block mt-1 text-[11px] text-neutral-300 w-full">
+                      </label>
+
+                      <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-neutral-800">
+                        <button type="button" id="btn-crop-rot-left" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">↶ -90°</button>
+                        <button type="button" id="btn-crop-rot-right" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">↷ +90°</button>
+                        <select id="crop-aspect" class="px-2 py-1 bg-neutral-950 border border-neutral-700 text-white text-[10px]" title="Ausschnitt-Seitenverhältnis">
+                          <option value="orig">Format: Original</option>
+                          <option value="4:3">Format: 4:3 Quer</option>
+                          <option value="3:4">Format: 3:4 Hoch</option>
+                          <option value="1:1">Format: 1:1 Quadrat</option>
+                        </select>
+                        <button type="button" id="btn-crop-reset" class="ml-auto px-2 py-1 bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-neutral-700 text-[10px] font-bold">↺ RESET</button>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label class="flex justify-between text-neutral-400 text-[10px]">
+                            <span>BEGRADIGEN:</span>
+                            <span id="lbl-crop-angle" class="text-amber-300 font-bold">0.0°</span>
+                          </label>
+                          <input type="range" id="crop-angle" min="-15" max="15" step="0.5" value="0" class="w-full accent-orange-500">
+                        </div>
+                        <div>
+                          <label class="flex justify-between text-neutral-400 text-[10px]">
+                            <span>AUSSCHNITT-ZOOM:</span>
+                            <span id="lbl-crop-zoom" class="text-amber-300 font-bold">100%</span>
+                          </label>
+                          <input type="range" id="crop-zoom" min="100" max="300" step="2" value="100" class="w-full accent-orange-500">
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- 3 Live-Regler für die 1-Bit-Dither-Kalibrierung -->
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-neutral-800 text-[11px]">
                     <div>
                       <label class="block text-neutral-400">ALGORITHMUS:</label>
                       <select id="dither-algo" class="w-full px-2 py-1 bg-neutral-950 border border-neutral-700 text-white">
@@ -4449,9 +4495,112 @@
     let currentWsImageCanvas = null;
     let currentExhImageCanvas = null;
     let currentProfImageCanvas = null;
+    let rawAdminImageCanvas = null;
+    let adminImgEdit = { baseRot: 0, angleDeg: 0, zoom: 1, panX: 0, panY: 0, aspect: 'orig' };
     let isEditingArtwork = false;
     let editingArtworkImages = null;
     let adminImageDirty = false;
+
+    function syncAdminCropControlsUI() {
+      const angEl = document.getElementById('crop-angle');
+      const zoomEl = document.getElementById('crop-zoom');
+      const aspectEl = document.getElementById('crop-aspect');
+      const lblAng = document.getElementById('lbl-crop-angle');
+      const lblZoom = document.getElementById('lbl-crop-zoom');
+      if (angEl) angEl.value = String(adminImgEdit.angleDeg);
+      if (zoomEl) zoomEl.value = String(Math.round(adminImgEdit.zoom * 100));
+      if (aspectEl) aspectEl.value = adminImgEdit.aspect;
+      if (lblAng) lblAng.textContent = `${adminImgEdit.angleDeg > 0 ? '+' : ''}${adminImgEdit.angleDeg.toFixed(1)}°`;
+      if (lblZoom) lblZoom.textContent = `${Math.round(adminImgEdit.zoom * 100)}%`;
+    }
+
+    function resetAdminCropState() {
+      adminImgEdit = { baseRot: 0, angleDeg: 0, zoom: 1, panX: 0, panY: 0, aspect: 'orig' };
+      syncAdminCropControlsUI();
+    }
+
+    function renderTransformedAdminImage() {
+      if (!rawAdminImageCanvas) return;
+      const src = rawAdminImageCanvas;
+      const sw = Math.max(1, src.width);
+      const sh = Math.max(1, src.height);
+      const rotRight = ((adminImgEdit.baseRot % 360) + 360) % 360;
+      const rotSw = (rotRight === 90 || rotRight === 270) ? sh : sw;
+      const rotSh = (rotRight === 90 || rotRight === 270) ? sw : sh;
+
+      let outW = rotSw;
+      let outH = rotSh;
+      if (adminImgEdit.aspect === '1:1') {
+        const s = Math.min(rotSw, rotSh);
+        outW = s;
+        outH = s;
+      } else if (adminImgEdit.aspect === '4:3') {
+        outW = rotSw;
+        outH = Math.round(rotSw * 3 / 4);
+      } else if (adminImgEdit.aspect === '3:4') {
+        outH = rotSh;
+        outW = Math.round(rotSh * 3 / 4);
+      }
+
+      const maxDim = 1000;
+      const down = Math.min(1, maxDim / Math.max(outW, outH));
+      outW = Math.max(10, Math.round(outW * down));
+      outH = Math.max(10, Math.round(outH * down));
+
+      const out = document.createElement('canvas');
+      out.width = outW;
+      out.height = outH;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#F4F4F0';
+      ctx.fillRect(0, 0, outW, outH);
+
+      const coverScale = Math.max(outW / rotSw, outH / rotSh);
+      const totalScale = coverScale * adminImgEdit.zoom;
+
+      ctx.save();
+      ctx.translate(outW / 2 + adminImgEdit.panX * outW, outH / 2 + adminImgEdit.panY * outH);
+      ctx.rotate(((rotRight + adminImgEdit.angleDeg) * Math.PI) / 180);
+      ctx.scale(totalScale, totalScale);
+      ctx.drawImage(src, -sw / 2, -sh / 2);
+      ctx.restore();
+
+      currentAdminImageCanvas = out;
+
+      // Kleine Ausrichtungs-Vorschau im Upload-Feld mit feinem Hilfsraster
+      const cropPrev = document.getElementById('admin-crop-preview-canvas');
+      const dimsLbl = document.getElementById('admin-crop-dims');
+      if (dimsLbl) dimsLbl.textContent = `${outW} × ${outH} px`;
+      if (cropPrev) {
+        const pScale = Math.min(1, 360 / Math.max(outW, outH));
+        const pw = Math.max(1, Math.round(outW * pScale));
+        const ph = Math.max(1, Math.round(outH * pScale));
+        cropPrev.width = pw;
+        cropPrev.height = ph;
+        const pCtx = cropPrev.getContext('2d');
+        pCtx.drawImage(out, 0, 0, pw, ph);
+
+        // Dezentes Drittel-/Begradigungsgitter nur auf Editor-Vorschau
+        pCtx.save();
+        pCtx.strokeStyle = 'rgba(255, 92, 53, 0.55)';
+        pCtx.lineWidth = 1;
+        pCtx.setLineDash([4, 4]);
+        [1 / 3, 2 / 3].forEach(f => {
+          pCtx.beginPath();
+          pCtx.moveTo(pw * f, 0); pCtx.lineTo(pw * f, ph);
+          pCtx.moveTo(0, ph * f); pCtx.lineTo(pw, ph * f);
+          pCtx.stroke();
+        });
+        pCtx.restore();
+      }
+    }
+
+    function setAdminSourceCanvas(canvas, markDirty = false) {
+      rawAdminImageCanvas = canvas;
+      resetAdminCropState();
+      adminImageDirty = Boolean(markDirty);
+      renderTransformedAdminImage();
+      updateAdminDitherPreview();
+    }
 
     function loadExternalImageToCanvas(url, onSuccess, onError) {
       if (!isAllowedImgUrl(url)) {
@@ -4501,13 +4650,16 @@
       populateCategorySelects();
       autoUpdateArtworkCodeIfNew();
 
-      if (!currentAdminImageCanvas) {
-        currentAdminImageCanvas = renderProceduralColorCanvas({
+      if (!rawAdminImageCanvas) {
+        const fallbackCanvas = renderProceduralColorCanvas({
           artwork_code: document.getElementById('art-code').value || 'NEU-001',
           category: document.getElementById('art-category').value || 'cyanotype'
         }, 400, 400);
+        setAdminSourceCanvas(fallbackCanvas, false);
+      } else {
+        renderTransformedAdminImage();
+        updateAdminDitherPreview();
       }
-      updateAdminDitherPreview();
       initSecondaryAdminCanvases();
     }
 
@@ -4617,6 +4769,7 @@
             autoUpdateArtworkCodeIfNew();
           }
           if (id === 'art-category' && !document.getElementById('admin-img-input').files.length && !editingArtworkImages) {
+            rawAdminImageCanvas = null;
             currentAdminImageCanvas = null;
             initAdminPreviewCanvas();
           } else {
@@ -4636,10 +4789,81 @@
 
     // Foto-Uploads für Werke, Produkte & Workshops binden
     bindImageFileToCanvas('admin-img-input', (c) => {
-      currentAdminImageCanvas = c;
-      adminImageDirty = true;
-      updateAdminDitherPreview();
+      setAdminSourceCanvas(c, true);
     });
+
+    // Begradigen, Zoom & Ausschnitt-Steuerung im Werk-Editor
+    function applyAdminCropChange() {
+      if (!rawAdminImageCanvas) return;
+      adminImageDirty = true;
+      syncAdminCropControlsUI();
+      renderTransformedAdminImage();
+      updateAdminDitherPreview();
+    }
+
+    document.getElementById('crop-angle')?.addEventListener('input', (e) => {
+      adminImgEdit.angleDeg = Number(e.target.value) || 0;
+      applyAdminCropChange();
+    });
+    document.getElementById('crop-zoom')?.addEventListener('input', (e) => {
+      adminImgEdit.zoom = Math.max(1, (Number(e.target.value) || 100) / 100);
+      applyAdminCropChange();
+    });
+    document.getElementById('crop-aspect')?.addEventListener('change', (e) => {
+      adminImgEdit.aspect = e.target.value || 'orig';
+      applyAdminCropChange();
+    });
+    document.getElementById('btn-crop-rot-left')?.addEventListener('click', () => {
+      sound.playClick();
+      adminImgEdit.baseRot = (adminImgEdit.baseRot - 90 + 360) % 360;
+      applyAdminCropChange();
+    });
+    document.getElementById('btn-crop-rot-right')?.addEventListener('click', () => {
+      sound.playClick();
+      adminImgEdit.baseRot = (adminImgEdit.baseRot + 90) % 360;
+      applyAdminCropChange();
+    });
+    document.getElementById('btn-crop-reset')?.addEventListener('click', () => {
+      sound.playClick();
+      resetAdminCropState();
+      applyAdminCropChange();
+    });
+
+    (function bindAdminCropDrag() {
+      const canvas = document.getElementById('admin-crop-preview-canvas');
+      if (!canvas) return;
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let basePanX = 0;
+      let basePanY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!rawAdminImageCanvas) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        basePanX = adminImgEdit.panX;
+        basePanY = adminImgEdit.panY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const dx = (e.clientX - startX) / Math.max(1, rect.width);
+        const dy = (e.clientY - startY) / Math.max(1, rect.height);
+        adminImgEdit.panX = Math.max(-0.85, Math.min(0.85, basePanX + dx));
+        adminImgEdit.panY = Math.max(-0.85, Math.min(0.85, basePanY + dy));
+        adminImageDirty = true;
+        renderTransformedAdminImage();
+        updateAdminDitherPreview();
+      });
+
+      const endDrag = () => { dragging = false; };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    })();
     bindImageFileToCanvas('prod-img-input', (c) => {
       currentProdImageCanvas = c;
       drawDitherAndColorToCanvases(c, 'prod-dither-preview', 'prod-color-preview');
@@ -4885,12 +5109,10 @@
           loadExternalImageToCanvas(
             art.image_color_url || art.image_dither_url,
             (canvas) => {
-              currentAdminImageCanvas = canvas;
-              updateAdminDitherPreview();
+              setAdminSourceCanvas(canvas, false);
             },
             () => {
-              currentAdminImageCanvas = renderProceduralColorCanvas(art, 400, 400);
-              updateAdminDitherPreview();
+              setAdminSourceCanvas(renderProceduralColorCanvas(art, 400, 400), false);
             }
           );
           document.getElementById('form-admin-artwork')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5554,7 +5776,9 @@
       adminImageDirty = false;
       document.getElementById('form-admin-artwork').reset();
       document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
+      rawAdminImageCanvas = null;
       currentAdminImageCanvas = null;
+      resetAdminCropState();
       initAdminPreviewCanvas();
     });
 
