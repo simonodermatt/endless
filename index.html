@@ -1314,7 +1314,7 @@
 
             <!-- BESTANDSLISTE ALLER KUNSTWERKE IN SUPABASE -->
             <div class="bg-neutral-950 border border-neutral-800 p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h4 class="font-bold text-xs text-neutral-300">BESTAND & SCHNELLSCHALTER (SUPABASE `public.artworks`):</h4>
                 <label class="flex items-center gap-2 text-[10px] text-neutral-400">
                   <span>A6 PDF-DRUCKFORMAT:</span>
@@ -1324,6 +1324,7 @@
                   </select>
                 </label>
               </div>
+              <div id="admin-table-status" class="text-[11px] font-bold mb-2"></div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-[11px] border-collapse">
                   <thead>
@@ -2746,10 +2747,34 @@
       }
     }
 
+    function getFilterTabForCategory(categorySlug) {
+      if (categorySlug === 'cyanotype') return 'cyanotype';
+      if (categorySlug === 'pinhole' || categorySlug === 'solargraphy') return 'pinhole';
+      return 'drawing';
+    }
+
+    function focusFeedOnPublishedArtwork(categorySlug) {
+      const targetTab = getFilterTabForCategory(categorySlug);
+      state.activeFilter = targetTab;
+      state.activeCategoryPill = 'ALL';
+      state.activeSeries = 'ALL';
+      state.activeYear = 'ALL';
+      state.searchQuery = '';
+      const searchEl = document.getElementById('receipt-search-input');
+      if (searchEl) searchEl.value = '';
+      const yearEl = document.getElementById('filter-year');
+      if (yearEl) yearEl.value = 'ALL';
+      updateMenuVisibility();
+      renderCategoryPillBar();
+      renderSeriesPillBar();
+      renderReceiptFeed();
+    }
+
     function updateMenuVisibility() {
-      const hasDrawing = state.artworks.some(a => ['drawing', 'print', 'relief_3d'].includes(a.category));
-      const hasCyanotype = state.artworks.some(a => a.category === 'cyanotype');
-      const hasPinhole = state.artworks.some(a => a.category === 'pinhole' || a.category === 'solargraphy');
+      const publishedArts = state.artworks.filter(a => a.is_published !== false && a.status !== 'draft');
+      const hasDrawing = publishedArts.some(a => getFilterTabForCategory(a.category) === 'drawing');
+      const hasCyanotype = publishedArts.some(a => getFilterTabForCategory(a.category) === 'cyanotype');
+      const hasPinhole = publishedArts.some(a => getFilterTabForCategory(a.category) === 'pinhole');
       const hasKits = state.products.some(p => p.is_published !== false);
       const hasWorkshops = state.workshops.some(w => w.is_published !== false);
       const hasExhibitions = state.exhibitions.some(e => e.is_published !== false);
@@ -2853,15 +2878,10 @@
       }
       bar.classList.remove('hidden');
 
-      const allowedForFilter = (slug) => {
-        if (state.activeFilter === 'drawing') return ['drawing', 'print', 'relief_3d'].includes(slug);
-        if (state.activeFilter === 'cyanotype') return slug === 'cyanotype';
-        if (state.activeFilter === 'pinhole') return slug === 'pinhole' || slug === 'solargraphy';
-        return true;
-      };
+      const allowedForFilter = (slug) => getFilterTabForCategory(slug) === state.activeFilter;
 
       const populatedCategories = state.categories.filter(
-        c => c.is_active !== false && allowedForFilter(c.slug) && state.artworks.some(a => a.category === c.slug)
+        c => c.is_active !== false && allowedForFilter(c.slug) && state.artworks.some(a => a.is_published !== false && a.status !== 'draft' && a.category === c.slug)
       );
 
       if (state.activeCategoryPill !== 'ALL' && !populatedCategories.some(c => c.slug === state.activeCategoryPill)) {
@@ -3461,12 +3481,10 @@
 
       // 1. Kunstwerke filtern & sortieren (Entwürfe nur im /admin sichtbar)
       let filteredArtworks = state.artworks.filter(a => {
-        if (a.is_published === false) return false;
+        if (a.is_published === false || a.status === 'draft') return false;
         if (state.hideSold && a.status === 'sold') return false;
-        if (state.activeFilter === 'drawing' && !['drawing', 'print', 'relief_3d'].includes(a.category)) return false;
-        if (state.activeFilter === 'cyanotype' && a.category !== 'cyanotype') return false;
-        if (state.activeFilter === 'pinhole' && a.category !== 'pinhole' && a.category !== 'solargraphy') return false;
         if (['kits', 'workshops', 'exhibitions', 'about'].includes(state.activeFilter)) return false;
+        if (['drawing', 'cyanotype', 'pinhole'].includes(state.activeFilter) && getFilterTabForCategory(a.category) !== state.activeFilter) return false;
 
         if (state.activeCategoryPill !== 'ALL' && a.category !== state.activeCategoryPill) return false;
         if (state.activeYear !== 'ALL' && String(getArtworkYear(a)) !== String(state.activeYear)) return false;
@@ -4457,12 +4475,20 @@
       img.src = url;
     }
 
+    function getUniqueNewArtworkCode(categorySlug, dateVal) {
+      const base = calculateArtworkCode(categorySlug, dateVal);
+      if (!state.artworks.some(a => a.artwork_code === base)) return base;
+      let idx = 2;
+      while (state.artworks.some(a => a.artwork_code === `${base}-${idx}`)) idx++;
+      return `${base}-${idx}`;
+    }
+
     function autoUpdateArtworkCodeIfNew() {
       if (isEditingArtwork) return;
       const catSlug = document.getElementById('art-category').value;
       const dateVal = document.getElementById('art-created-date').value;
       if (catSlug && dateVal) {
-        document.getElementById('art-code').value = calculateArtworkCode(catSlug, dateVal);
+        document.getElementById('art-code').value = getUniqueNewArtworkCode(catSlug, dateVal);
       }
     }
 
@@ -4604,7 +4630,7 @@
       sound.playClick();
       const catSlug = document.getElementById('art-category').value;
       const dateVal = document.getElementById('art-created-date').value;
-      document.getElementById('art-code').value = calculateArtworkCode(catSlug, dateVal);
+      document.getElementById('art-code').value = getUniqueNewArtworkCode(catSlug, dateVal);
       updateAdminDitherPreview();
     });
 
@@ -4690,6 +4716,12 @@
 
       const materialSpec = document.getElementById('art-material-spec').value.trim();
       const framingVal = document.getElementById('art-framing').value.trim() || 'Ohne Rahmen';
+      const isPublishedChecked = document.getElementById('art-published').checked;
+      let artStatus = document.getElementById('art-status').value;
+      if (isPublishedChecked && artStatus === 'draft') {
+        artStatus = 'available';
+        document.getElementById('art-status').value = 'available';
+      }
 
       const payload = {
         artwork_code: code,
@@ -4710,11 +4742,11 @@
         edition_size: Number(document.getElementById('art-ed-size').value) || 1,
         edition_remaining: Number(document.getElementById('art-ed-rem').value) ?? 1,
         price_chf: Number(document.getElementById('art-price').value),
-        status: document.getElementById('art-status').value,
+        status: artStatus,
         image_dither_url: ditherUrl,
         image_color_url: colorUrl,
         ...(hdUrl ? { image_hd_url: hdUrl } : {}),
-        is_published: document.getElementById('art-published').checked
+        is_published: isPublishedChecked
       };
 
       const { error } = await supabaseClient.from('artworks').upsert(payload, { onConflict: 'artwork_code' });
@@ -4723,12 +4755,17 @@
         statusEl.textContent = `Fehler beim Speichern (bitte Schema-Update & RLS prüfen): ${error.message}`;
         statusEl.className = 'text-[11px] font-bold text-red-400';
       } else {
+        delete state.ditherCache[code];
+        delete state.colorPreviewCache[code];
         statusEl.textContent = `✓ Werk ${code} (${createdDate}) erfolgreich in Supabase gespeichert!`;
         statusEl.className = 'text-[11px] font-bold text-emerald-400';
         isEditingArtwork = false;
         editingArtworkImages = null;
         adminImageDirty = false;
         await loadAllSupabaseData();
+        if (isPublishedChecked) {
+          focusFeedOnPublishedArtwork(payload.category);
+        }
         renderAdminTables();
       }
     });
@@ -4738,6 +4775,7 @@
       const tbody = document.getElementById('admin-artworks-tbody');
       tbody.innerHTML = state.artworks.map(a => {
         const safeCode = esc(a.artwork_code);
+        const isArtLive = Boolean(a.is_published && a.status !== 'draft');
         let vis = { colorSrc: '', fallbackColor: '' };
         try {
           vis = getVisualPairForItem(a);
@@ -4756,8 +4794,8 @@
           <td class="py-1.5 px-2 text-neutral-300 align-middle">${esc(getFramingDisplay(a))}</td>
           <td class="py-1.5 px-2 font-bold align-middle">${Number(a.price_chf).toFixed(2)} CHF</td>
           <td class="py-1.5 px-2 space-x-1 align-middle">
-            <span class="px-1.5 py-0.5 border ${a.is_published ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
-              ${a.is_published ? 'LIVE' : 'ENTWURF'}
+            <span class="px-1.5 py-0.5 border ${isArtLive ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
+              ${isArtLive ? 'LIVE' : 'ENTWURF'}
             </span>
             <span class="px-1.5 py-0.5 border ${a.status === 'sold' ? 'border-red-600 text-red-300' : 'border-emerald-600 text-emerald-300'} text-[10px]">
               ${esc((a.status || '').toUpperCase())}
@@ -4765,8 +4803,8 @@
           </td>
           <td class="py-1.5 px-2 align-middle">
             <div class="flex flex-wrap gap-1">
-              <button type="button" data-toggle-publish="${safeCode}" class="px-2 py-0.5 ${a.is_published ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
-                ${a.is_published ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
+              <button type="button" data-toggle-publish="${safeCode}" class="px-2 py-0.5 ${isArtLive ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500 font-bold'}">
+                ${isArtLive ? 'VERSTECKEN' : 'VERÖFFENTLICHEN'}
               </button>
               <button type="button" data-edit-art="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600">EDIT</button>
               <button type="button" data-toggle-sold="${safeCode}" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600">
@@ -4786,18 +4824,31 @@
           const code = btn.getAttribute('data-toggle-publish');
           const art = state.artworks.find(x => x.artwork_code === code);
           if (!art) return;
-          const nextPub = !Boolean(art.is_published);
+          const nextPub = !Boolean(art.is_published && art.status !== 'draft');
+          const updatePatch = { is_published: nextPub };
+          if (nextPub && art.status === 'draft') {
+            updatePatch.status = 'available';
+          }
           const statusEl = document.getElementById('admin-save-status');
-          const { error } = await supabaseClient.from('artworks').update({ is_published: nextPub }).eq('artwork_code', code);
+          const tableStatusEl = document.getElementById('admin-table-status');
+          const setMsg = (msg, isErr = false) => {
+            const cls = isErr ? 'text-[11px] font-bold text-red-400' : 'text-[11px] font-bold text-emerald-400';
+            if (statusEl) { statusEl.textContent = msg; statusEl.className = cls; }
+            if (tableStatusEl) { tableStatusEl.textContent = msg; tableStatusEl.className = `${cls} mb-2`; }
+          };
+          setMsg(`Aktualisiere ${code}...`);
+          const { error } = await supabaseClient.from('artworks').update(updatePatch).eq('artwork_code', code);
           if (error) {
-            statusEl.textContent = `Fehler beim Umschalten von ${code}: ${error.message}`;
-            statusEl.className = 'text-[11px] font-bold text-red-400';
+            setMsg(`Fehler beim Umschalten von ${code}: ${error.message}`, true);
           } else {
-            statusEl.textContent = nextPub ? `✓ ${code} ist jetzt LIVE auf der Rolle!` : `✓ ${code} wurde als ENTWURF versteckt.`;
-            statusEl.className = 'text-[11px] font-bold text-emerald-400';
             await loadAllSupabaseData();
+            if (nextPub) {
+              focusFeedOnPublishedArtwork(art.category);
+              setMsg(`✓ ${code} ist jetzt LIVE in der Ansicht!`);
+            } else {
+              setMsg(`✓ ${code} wurde als ENTWURF versteckt.`);
+            }
             renderAdminTables();
-            renderReceiptFeed();
           }
         });
       });
