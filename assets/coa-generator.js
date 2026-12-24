@@ -773,9 +773,16 @@
     const careY = sRectY + swatchBoxH + mm(4.2);
     ctx.fillStyle = '#444444';
     ctx.font = `${mm(2.0)}px ${fontMono}`;
+    const isCyanotype =
+      String(art.category || '').toLowerCase() === 'cyanotype' ||
+      /cyanotyp/i.test(String(art.medium || '')) ||
+      /^CYA/i.test(String(art.artwork_code || ''));
+    const careNote = isCyanotype
+      ? 'PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen. Cyanotypien regenerieren im Dunkeln durch Luftoxidation.'
+      : 'PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen.';
     const careLines = wrapLines(
       ctx,
-      'PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen. Cyanotypien regenerieren im Dunkeln durch Luftoxidation.',
+      careNote,
       swatchBoxW,
       2
     );

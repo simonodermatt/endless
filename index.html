@@ -4205,6 +4205,13 @@
       const now = new Date().toLocaleString('de-CH');
       const permalink = `https://amzeichnen.ch/?id=${encodeURIComponent(art.artwork_code || '')}`;
       const qrMarkup = buildQrImgMarkup(permalink, 'SCAN FÜR WERK-PERMALINK');
+      const isCyanotype =
+        String(art.category || '').toLowerCase() === 'cyanotype' ||
+        /cyanotyp/i.test(String(art.medium || '')) ||
+        /^CYA/i.test(String(art.artwork_code || ''));
+      const careNote = isCyanotype
+        ? 'PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen. Cyanotypien regenerieren im Dunkeln durch Luftoxidation.'
+        : 'PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen.';
 
       sheet.innerHTML = `
         <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:6px;">
@@ -4231,7 +4238,7 @@
           <img src="${visuals.ditherSrc}" style="width:100%; max-width:68mm; image-rendering:pixelated; border:1px solid #000;">
         </div>
         <div style="border-top:1px dashed #000; padding-top:6px; font-size:9px;">
-          <div>PFLEGEHINWEIS: Vor dauerhafter direkter Sonneneinstrahlung schützen. Cyanotypien regenerieren im Dunkeln durch Luftoxidation.</div>
+          <div>${esc(careNote)}</div>
           <div style="margin-top:12px; border-top:1px solid #000; padding-top:4px;">
             HANDSIGNATUR KÜNSTLER (SIMON):<br><br>____________________________________
           </div>
