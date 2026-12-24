@@ -184,7 +184,7 @@
       image-rendering: crisp-edges;
     }
 
-    /* Chemische Entwicklung (1-Bit Dither -> Echtfarbe Reveal) */
+    /* Normalfarbe standardmässig -> Per Klick auf 1-Bit Dither umschalten */
     .chemical-stage {
       position: relative;
       overflow: hidden;
@@ -196,16 +196,15 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      clip-path: inset(0% 0 0 0);
+      filter: contrast(1.02) saturate(1.04);
+      transition:
+        clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.75s ease;
+    }
+    .chemical-stage.is-1bit .color-layer {
       clip-path: inset(100% 0 0 0);
       filter: contrast(1.18) saturate(0.4) hue-rotate(-15deg);
-      transition:
-        clip-path 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.95s ease;
-    }
-    .chemical-stage:hover .color-layer,
-    .chemical-stage.is-developed .color-layer {
-      clip-path: inset(0% 0 0 0);
-      filter: contrast(1.02) saturate(1.08) hue-rotate(0deg);
     }
     .chemical-stage .scanline-bar {
       position: absolute;
@@ -216,11 +215,10 @@
       bottom: 0;
       opacity: 0;
       transform: translateY(0);
-      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
       pointer-events: none;
     }
-    .chemical-stage:hover .scanline-bar,
-    .chemical-stage.is-developed .scanline-bar {
+    .chemical-stage.is-1bit .scanline-bar {
       opacity: 0.9;
     }
 
@@ -485,8 +483,8 @@
                   <input type="checkbox" id="chk-hide-sold" class="accent-neutral-900">
                   <span>NUR VERFÜGBARE</span>
                 </label>
-                <button id="btn-develop-all" class="px-2 py-1 border border-thermal-ink text-[10px] font-bold hover:bg-neutral-900 hover:text-white transition-colors" title="Alle Werke im Feed zwischen 1-Bit Dither und Echtfarbe umschalten">
-                  ◐ ALLE BELICHTEN
+                <button id="btn-develop-all" class="px-2 py-1 border border-thermal-ink text-[10px] font-bold hover:bg-neutral-900 hover:text-white transition-colors" title="Alle Bilder im Feed zwischen Normalfarbe und 1-Bit Thermo-Ansicht umschalten">
+                  ◐ ALLE AUF 1-BIT
                 </button>
               </div>
             </div>
@@ -2275,7 +2273,7 @@
       sortOrder: 'date_desc',
       searchQuery: '',
       hideSold: false,
-      developAll: false,
+      show1BitAll: false,
       translations: {},
       categories: [...FALLBACK_CATEGORIES],
       artworks: [],
@@ -3025,6 +3023,13 @@
       return bars;
     }
 
+    function getImageToggleBtnLabel(is1Bit, compact = false) {
+      if (compact) {
+        return is1Bit ? '[ ● FARBE ]' : '[ ◐ 1-BIT ]';
+      }
+      return is1Bit ? '[ ● IN NORMALFARBE ]' : '[ ◐ ALS 1-BIT ANZEIGEN ]';
+    }
+
     function renderArtworkReceiptCard(art) {
       const title = state.lang === 'en' ? (art.title_en || art.title_de) : art.title_de;
       const desc = state.lang === 'en' ? (art.description_en || art.description_de || '') : (art.description_de || '');
@@ -3032,7 +3037,7 @@
       const isReserved = art.status === 'reserved';
       const isSold = art.status === 'sold' || (!isReserved && Number(art.edition_remaining) <= 0);
       const isUnavailable = isSold || isReserved || art.status === 'not_for_sale';
-      const developedClass = state.developAll ? 'is-developed' : '';
+      const bitModeClass = state.show1BitAll ? 'is-1bit' : '';
       const catMeta = getCategoryMeta(art.category);
       const artDate = getArtworkDate(art);
       const materialText = getMaterialDisplay(art);
@@ -3060,16 +3065,16 @@
             ${statusBadge}
           </div>
 
-          <!-- 1-Bit Dither zu Echtfarbe Interaktions-Bühne -->
-          <div class="chemical-stage my-2.5 border border-thermal-ink aspect-[4/3] cursor-pointer group ${developedClass}"
+          <!-- Normalfarbe standardmässig -> Per Klick auf 1-Bit Dither umschalten -->
+          <div class="chemical-stage my-2.5 border border-thermal-ink aspect-[4/3] cursor-pointer group ${bitModeClass}"
                data-art-code="${safeCode}">
-            <!-- 1-Bit Dither Layer (Standard im Feed) -->
+            <!-- 1-Bit Dither Layer (unter Normalfarbe) -->
             <img src="${visuals.ditherSrc}"
                  onerror="this.onerror=null;this.src='${visuals.fallbackDither}';"
                  alt="${safeTitle} (1-Bit Thermo Dither)"
                  class="w-full h-full object-cover pixelated">
 
-            <!-- Echtfarb-Layer (Entwickelt sich bei Hover / Tap) -->
+            <!-- Echtfarb-Layer (Standard im Feed) -->
             <img src="${visuals.colorSrc}"
                  onerror="this.onerror=null;this.src='${visuals.fallbackColor}';"
                  alt="${safeTitle} (Original Echtfarbe)"
@@ -3088,7 +3093,7 @@
               <button type="button"
                 class="btn-toggle-develop pointer-events-auto px-2 py-1 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[10px] font-bold border border-white/20 shadow"
                 data-art-code="${safeCode}">
-                ${esc(t('receipt.develop_btn', '[ ◐ IN ECHTFARBE BELICHTEN ]'))}
+                ${esc(getImageToggleBtnLabel(state.show1BitAll, false))}
               </button>
               <button type="button"
                 class="btn-open-lightbox pointer-events-auto px-2 py-1 bg-neutral-900/90 hover:bg-white hover:text-black text-white font-mono text-[10px] font-bold border border-white/20 shadow"
@@ -3266,9 +3271,13 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 my-2.5 items-center">
-            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.show1BitAll ? 'is-1bit' : ''}">
               <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
               <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
+              <button type="button" data-toggle-compact="1"
+                class="btn-toggle-develop absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[9px] font-bold border border-white/20 shadow">
+                ${esc(getImageToggleBtnLabel(state.show1BitAll, true))}
+              </button>
             </div>
             <div class="sm:col-span-3 space-y-1.5">
               <div class="text-[10px] font-mono text-thermal-faded uppercase">${esc(prod.subtitle_de || prod.product_type)}</div>
@@ -3321,9 +3330,13 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 my-2.5 items-center">
-            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.show1BitAll ? 'is-1bit' : ''}">
               <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
               <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
+              <button type="button" data-toggle-compact="1"
+                class="btn-toggle-develop absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[9px] font-bold border border-white/20 shadow">
+                ${esc(getImageToggleBtnLabel(state.show1BitAll, true))}
+              </button>
             </div>
             <div class="sm:col-span-3 space-y-1">
               <h3 class="text-sm sm:text-base font-bold">${safeTitle}</h3>
@@ -3386,13 +3399,14 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 my-3 items-start">
-            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+            <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.show1BitAll ? 'is-1bit' : ''}">
               <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeName}">
               <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeName}">
               <div class="scanline-bar"></div>
-              <div class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 text-white font-mono text-[9px]">
-                [ ◐ HOVER FÜR ECHTFARBE ]
-              </div>
+              <button type="button" data-toggle-compact="1"
+                class="btn-toggle-develop absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[9px] font-bold border border-white/20 shadow">
+                ${esc(getImageToggleBtnLabel(state.show1BitAll, true))}
+              </button>
             </div>
 
             <div class="sm:col-span-3 space-y-2">
@@ -3448,9 +3462,13 @@
 
           <div class="${hasPhoto ? 'grid grid-cols-1 sm:grid-cols-5 gap-3 mt-2.5 items-center' : 'mt-2'}">
             ${hasPhoto ? `
-              <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.developAll ? 'is-developed' : ''}">
+              <div class="sm:col-span-2 chemical-stage border border-thermal-ink aspect-square ${state.show1BitAll ? 'is-1bit' : ''}">
                 <img src="${visuals.ditherSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackDither}';" class="w-full h-full object-cover pixelated" alt="${safeTitle}">
                 <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="color-layer" alt="${safeTitle}">
+                <button type="button" data-toggle-compact="1"
+                  class="btn-toggle-develop absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-neutral-900/90 hover:bg-device-accent text-white font-mono text-[9px] font-bold border border-white/20 shadow">
+                  ${esc(getImageToggleBtnLabel(state.show1BitAll, true))}
+                </button>
               </div>
             ` : ''}
             <div class="${hasPhoto ? 'sm:col-span-3' : ''}">
@@ -3588,7 +3606,7 @@
           <div class="space-y-4">
             <div class="flex items-center justify-between text-[11px] font-mono border-b-2 border-thermal-ink pb-1">
               <span class="font-bold">>>> SEKTION 01 // KATALOGISIERTE KUNSTWERKE (${filteredArtworks.length})</span>
-              <span class="text-thermal-faded">1-BIT -> HOVER FÜR ECHTFARBE</span>
+              <span class="text-thermal-faded">ECHTFARBE • KLICK FÜR 1-BIT PROOF</span>
             </div>
             ${filteredArtworks.map(renderArtworkReceiptCard).join('')}
           </div>
@@ -3661,7 +3679,7 @@
     function bindFeedEvents() {
       const container = document.getElementById('tape-content-container');
 
-      // 1. Chemische Entwicklung per Tap/Klick umschalten
+      // 1. Ansicht pro Bild zwischen Normalfarbe und 1-Bit umschalten
       container.querySelectorAll('.btn-toggle-develop').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3669,7 +3687,10 @@
           const code = btn.getAttribute('data-art-code');
           if (code) trackRecentlyViewed('artwork', code);
           const stage = btn.closest('.chemical-stage');
-          if (stage) stage.classList.toggle('is-developed');
+          if (stage) {
+            const is1Bit = stage.classList.toggle('is-1bit');
+            btn.textContent = getImageToggleBtnLabel(is1Bit, btn.getAttribute('data-toggle-compact') === '1');
+          }
         });
       });
 
@@ -6096,13 +6117,17 @@
       renderReceiptFeed(true);
     });
 
-    // Alle Werke gleichzeitig belichten (1-Bit <-> Echtfarbe)
+    // Alle Bilder gleichzeitig umschalten (Normalfarbe <-> 1-Bit)
     document.getElementById('btn-develop-all').addEventListener('click', () => {
       sound.playClick();
-      state.developAll = !state.developAll;
-      document.getElementById('btn-develop-all').textContent = state.developAll ? '◐ AUF 1-BIT SCHALTEN' : '◐ ALLE BELICHTEN';
+      state.show1BitAll = !state.show1BitAll;
+      document.getElementById('btn-develop-all').textContent = state.show1BitAll ? '● ALLE IN FARBE' : '◐ ALLE AUF 1-BIT';
       document.querySelectorAll('.chemical-stage').forEach(st => {
-        st.classList.toggle('is-developed', state.developAll);
+        st.classList.toggle('is-1bit', state.show1BitAll);
+        const btn = st.querySelector('.btn-toggle-develop');
+        if (btn) {
+          btn.textContent = getImageToggleBtnLabel(state.show1BitAll, btn.getAttribute('data-toggle-compact') === '1');
+        }
       });
     });
 
