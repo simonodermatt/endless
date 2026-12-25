@@ -4528,6 +4528,8 @@
     let isEditingArtwork = false;
     let editingArtworkImages = null;
     let adminImageDirty = false;
+    let adminSourceIsFallback = false;
+    let artworkEditLoadSeq = 0;
 
     function syncAdminCropControlsUI() {
       const angEl = document.getElementById('crop-angle');
@@ -4622,34 +4624,87 @@
       }
     }
 
-    function setAdminSourceCanvas(canvas, markDirty = false) {
+    function setAdminSourceCanvas(canvas, markDirty = false, isFallback = false) {
       rawAdminImageCanvas = canvas;
       resetAdminCropState();
+      adminSourceIsFallback = Boolean(isFallback);
       adminImageDirty = Boolean(markDirty);
       renderTransformedAdminImage();
       updateAdminDitherPreview();
     }
 
-    function loadExternalImageToCanvas(url, onSuccess, onError) {
+    function drawImageElementToCanvas(img, onSuccess, onError) {
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      try {
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        onSuccess(c);
+      } catch (_e) {
+        if (onError) onError();
+      }
+    }
+
+    async function loadExternalImageToCanvas(url, onSuccess, onError) {
       if (!isAllowedImgUrl(url)) {
         if (onError) onError();
         return;
       }
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const maxDim = 1200;
-        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * scale));
-        c.height = Math.max(1, Math.round(img.height * scale));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        onSuccess(c);
+      const s = String(url).trim();
+      if (s.startsWith('data:image/')) {
+        const img = new Image();
+        img.onload = () => drawImageElementToCanvas(img, onSuccess, onError);
+        img.onerror = () => { if (onError) onError(); };
+        img.src = s;
+        return;
+      }
+
+      // Per fetch(cors, reload) laden, damit kein nicht-CORS-gecachtes <img> aus dem Feed einen CORS-Fehler auslöst
+      try {
+        const res = await fetch(s, { mode: 'cors', cache: 'reload' }).catch(() => fetch(s, { mode: 'cors' }));
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'err'));
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          drawImageElementToCanvas(img, onSuccess, onError);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          if (onError) onError();
+        };
+        img.src = objUrl;
+      } catch (_err) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => drawImageElementToCanvas(img, onSuccess, onError);
+        img.onerror = () => { if (onError) onError(); };
+        img.src = s;
+      }
+    }
+
+    function loadSecondaryItemPreview(item, fallbackCfg, ditherCanvasId, colorCanvasId, onAssigned) {
+      const targetUrl = item?.image_color_url || item?.image_dither_url;
+      const applyFallback = () => {
+        const fallbackCanvas = renderProceduralColorCanvas(fallbackCfg, 400, 400);
+        if (onAssigned) onAssigned(fallbackCanvas);
+        drawDitherAndColorToCanvases(fallbackCanvas, ditherCanvasId, colorCanvasId);
       };
-      img.onerror = () => {
-        if (onError) onError();
-      };
-      img.src = url;
+      if (!targetUrl || !isAllowedImgUrl(targetUrl)) {
+        applyFallback();
+        return;
+      }
+      loadExternalImageToCanvas(
+        targetUrl,
+        (canvas) => {
+          if (onAssigned) onAssigned(canvas);
+          drawDitherAndColorToCanvases(canvas, ditherCanvasId, colorCanvasId);
+        },
+        applyFallback
+      );
     }
 
     function getUniqueNewArtworkCode(categorySlug, dateVal) {
@@ -4683,7 +4738,7 @@
           artwork_code: document.getElementById('art-code').value || 'NEU-001',
           category: document.getElementById('art-category').value || 'cyanotype'
         }, 400, 400);
-        setAdminSourceCanvas(fallbackCanvas, false);
+        setAdminSourceCanvas(fallbackCanvas, false, true);
       } else {
         renderTransformedAdminImage();
         updateAdminDitherPreview();
@@ -4708,6 +4763,16 @@
       drawDitherAndColorToCanvases(currentExhImageCanvas, 'exh-dither-preview', 'exh-color-preview');
 
       if (!currentProfImageCanvas) {
+        if (state.profile && (state.profile.image_color_url || state.profile.image_dither_url)) {
+          loadSecondaryItemPreview(
+            state.profile,
+            { artwork_code: 'PROFILE-SIMON', category: 'drawing' },
+            'prof-dither-preview',
+            'prof-color-preview',
+            (c) => { currentProfImageCanvas = c; }
+          );
+          return;
+        }
         currentProfImageCanvas = renderProceduralColorCanvas({ artwork_code: 'PROFILE-SIMON', category: 'drawing' }, 400, 400);
       }
       drawDitherAndColorToCanvases(currentProfImageCanvas, 'prof-dither-preview', 'prof-color-preview');
@@ -4817,7 +4882,7 @@
 
     // Foto-Uploads für Werke, Produkte & Workshops binden
     bindImageFileToCanvas('admin-img-input', (c) => {
-      setAdminSourceCanvas(c, true);
+      setAdminSourceCanvas(c, true, false);
     });
 
     // Begradigen, Zoom & Ausschnitt-Steuerung im Werk-Editor
@@ -4951,17 +5016,21 @@
 
       const ditherCanvas = document.getElementById('admin-dither-preview-canvas');
       const colorCanvas = document.getElementById('admin-color-preview-canvas');
+      const hasNewLocalFile = document.getElementById('admin-img-input').files.length > 0;
+      const shouldKeepExistingImages = isEditingArtwork && editingArtworkImages &&
+        editingArtworkImages.ditherUrl && editingArtworkImages.colorUrl &&
+        (!adminImageDirty || (adminSourceIsFallback && !hasNewLocalFile));
       let ditherUrl;
       let colorUrl;
       let hdUrl = editingArtworkImages?.hdUrl || null;
-      if (isEditingArtwork && editingArtworkImages && !adminImageDirty && editingArtworkImages.ditherUrl && editingArtworkImages.colorUrl) {
+      if (shouldKeepExistingImages) {
         ditherUrl = editingArtworkImages.ditherUrl;
         colorUrl = editingArtworkImages.colorUrl;
       } else {
         const uploaded = await uploadImagePairToStorage('artworks', code, ditherCanvas, colorCanvas);
         ditherUrl = uploaded.ditherUrl;
         colorUrl = uploaded.colorUrl;
-        if (document.getElementById('admin-img-input').files.length) {
+        if (hasNewLocalFile) {
           hdUrl = null;
         }
       }
@@ -5009,16 +5078,23 @@
       } else {
         delete state.ditherCache[code];
         delete state.colorPreviewCache[code];
-        statusEl.textContent = `✓ Werk ${code} (${createdDate}) erfolgreich in Supabase gespeichert!`;
-        statusEl.className = 'text-[11px] font-bold text-emerald-400';
         isEditingArtwork = false;
         editingArtworkImages = null;
         adminImageDirty = false;
+        adminSourceIsFallback = false;
+        document.getElementById('form-admin-artwork').reset();
+        document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
+        rawAdminImageCanvas = null;
+        currentAdminImageCanvas = null;
+        resetAdminCropState();
         await loadAllSupabaseData();
         if (isPublishedChecked) {
           focusFeedOnPublishedArtwork(payload.category);
         }
+        initAdminPreviewCanvas();
         renderAdminTables();
+        statusEl.textContent = `✓ Werk ${code} (${createdDate}) erfolgreich in Supabase gespeichert!`;
+        statusEl.className = 'text-[11px] font-bold text-emerald-400';
       }
     });
 
@@ -5134,13 +5210,20 @@
           document.getElementById('art-ed-rem').value = art.edition_remaining ?? 1;
           document.getElementById('art-desc-de').value = art.description_de || '';
           document.getElementById('art-published').checked = Boolean(art.is_published);
+          const editSeq = ++artworkEditLoadSeq;
+          const cropDimsEl = document.getElementById('admin-crop-dims');
+          if (cropDimsEl && (art.image_color_url || art.image_dither_url)) {
+            cropDimsEl.textContent = 'Lade Originalbild...';
+          }
           loadExternalImageToCanvas(
             art.image_color_url || art.image_dither_url,
             (canvas) => {
-              setAdminSourceCanvas(canvas, false);
+              if (editSeq !== artworkEditLoadSeq) return;
+              setAdminSourceCanvas(canvas, false, false);
             },
             () => {
-              setAdminSourceCanvas(renderProceduralColorCanvas(art, 400, 400), false);
+              if (editSeq !== artworkEditLoadSeq) return;
+              setAdminSourceCanvas(renderProceduralColorCanvas(art, 400, 400), false, true);
             }
           );
           document.getElementById('form-admin-artwork')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5245,8 +5328,8 @@
             document.getElementById('prod-desc').value = p.description_de || '';
             document.getElementById('prod-published').checked = p.is_published !== false;
             document.getElementById('prod-img-input').value = '';
-            currentProdImageCanvas = renderProceduralColorCanvas(p, 400, 400);
-            drawDitherAndColorToCanvases(currentProdImageCanvas, 'prod-dither-preview', 'prod-color-preview');
+            loadSecondaryItemPreview(p, p, 'prod-dither-preview', 'prod-color-preview', (c) => { currentProdImageCanvas = c; });
+            document.getElementById('form-admin-product')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
         });
 
@@ -5338,8 +5421,8 @@
             document.getElementById('ws-desc').value = w.description_de || '';
             document.getElementById('ws-published').checked = w.is_published !== false;
             document.getElementById('ws-img-input').value = '';
-            currentWsImageCanvas = renderProceduralColorCanvas(w, 400, 400);
-            drawDitherAndColorToCanvases(currentWsImageCanvas, 'ws-dither-preview', 'ws-color-preview');
+            loadSecondaryItemPreview(w, w, 'ws-dither-preview', 'ws-color-preview', (c) => { currentWsImageCanvas = c; });
+            document.getElementById('form-admin-workshop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
         });
 
@@ -5420,8 +5503,8 @@
             document.getElementById('exh-vernissage').value = ex.vernissage_info || '';
             document.getElementById('exh-desc').value = ex.description_de || '';
             document.getElementById('exh-img-input').value = '';
-            currentExhImageCanvas = renderProceduralColorCanvas({ artwork_code: ex.exhibition_code, category: 'cyanotype' }, 400, 400);
-            drawDitherAndColorToCanvases(currentExhImageCanvas, 'exh-dither-preview', 'exh-color-preview');
+            loadSecondaryItemPreview(ex, { artwork_code: ex.exhibition_code, category: 'cyanotype' }, 'exh-dither-preview', 'exh-color-preview', (c) => { currentExhImageCanvas = c; });
+            document.getElementById('form-admin-exhibition')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
         });
 
@@ -5455,6 +5538,15 @@
         document.getElementById('prof-email').value = state.profile.email || '';
         document.getElementById('prof-instagram').value = state.profile.instagram_handle || '';
         document.getElementById('prof-published').checked = state.profile.is_published !== false;
+        if (state.profile.image_color_url || state.profile.image_dither_url) {
+          loadSecondaryItemPreview(
+            state.profile,
+            { artwork_code: 'PROFILE-SIMON', category: 'drawing' },
+            'prof-dither-preview',
+            'prof-color-preview',
+            (c) => { currentProfImageCanvas = c; }
+          );
+        }
       }
 
       // 6. Categories Liste im Admin
@@ -5799,9 +5891,11 @@
     })();
 
     document.getElementById('btn-reset-artwork-form').addEventListener('click', () => {
+      artworkEditLoadSeq++;
       isEditingArtwork = false;
       editingArtworkImages = null;
       adminImageDirty = false;
+      adminSourceIsFallback = false;
       document.getElementById('form-admin-artwork').reset();
       document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
       rawAdminImageCanvas = null;
