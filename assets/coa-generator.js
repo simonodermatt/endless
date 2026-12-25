@@ -503,8 +503,12 @@
           img.src = url;
         });
       }
-      const res = await fetch(url, { mode: 'cors' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let res = await fetch(url, { mode: 'cors' }).catch(() => null);
+      if (!res || !res.ok || res.type === 'opaque') {
+        const bustUrl = `${url}${url.includes('?') ? '&' : '?'}cors_t=${Date.now()}`;
+        res = await fetch(bustUrl, { mode: 'cors', cache: 'no-store' });
+      }
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'err'));
       const blob = await res.blob();
       const objUrl = URL.createObjectURL(blob);
       const img = await new Promise((resolve) => {

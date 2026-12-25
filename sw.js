@@ -1,9 +1,9 @@
 /* ============================================================================
    AMZEICHNEN.CH — SERVICE WORKER (PWA + OFFLINE ARCHIV)
    ============================================================================ */
-const SHELL_CACHE = 'amz-shell-v13';
+const SHELL_CACHE = 'amz-shell-v14';
 const CDN_CACHE = 'amz-cdn-v1';
-const MEDIA_CACHE = 'amz-media-v1';
+const MEDIA_CACHE = 'amz-media-v2';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, CDN_CACHE, MEDIA_CACHE]);
 
 const SHELL_URLS = [
@@ -103,19 +103,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Öffentliche Werk- & Produktbilder aus Supabase Storage (Cache-First + Refresh)
+  // 1. Öffentliche Werk- & Produktbilder aus Supabase Storage (Cache-First + CORS-sicher)
   if (isPublicArtworkMedia(url)) {
     event.respondWith((async () => {
       const cache = await caches.open(MEDIA_CACHE);
       const cached = await cache.match(request);
+      // Nie eine opake (no-cors) Cache-Antwort an einen CORS-Request (Admin-Canvas / PDF) liefern
+      const usableCached = (cached && (request.mode !== 'cors' || cached.type !== 'opaque')) ? cached : null;
       const networkPromise = fetch(request).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
+        if (res && (res.ok || (res.type === 'opaque' && request.mode !== 'cors'))) {
           cache.put(request, res.clone());
         }
         return res;
       }).catch(() => null);
 
-      return cached || (await networkPromise) || Response.error();
+      if (usableCached) {
+        return usableCached;
+      }
+      return (await networkPromise) || cached || Response.error();
     })());
     return;
   }
