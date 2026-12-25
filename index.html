@@ -651,11 +651,16 @@
       <!-- Linke Bildbühne (Leuchtkasten) -->
       <div class="w-full md:w-3/5 bg-[#090a0c] p-4 sm:p-6 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-neutral-800 relative min-h-[320px]">
         <div id="lightbox-stage-container" class="w-full max-w-md aspect-[3/4] border border-neutral-700 bg-neutral-900 flex items-center justify-center overflow-hidden relative shadow-2xl">
-          <!-- Bild / Canvas wird hier eingesetzt -->
+          <!-- Bild / Canvas / Video wird hier eingesetzt -->
         </div>
 
+        <div id="lightbox-media-caption" class="hidden mt-2 text-[11px] text-amber-200 text-center max-w-md"></div>
+
+        <!-- Thumbnail-Leiste für Detailbilder & Videos (sofern vorhanden) -->
+        <div id="lightbox-gallery-strip" class="hidden mt-3 flex items-center gap-1.5 overflow-x-auto max-w-full pb-1"></div>
+
         <!-- Umschalter Echtfarbe vs. 1-Bit Thermodruck -->
-        <div class="mt-4 flex items-center gap-2 text-xs">
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button id="btn-lb-color" class="px-3.5 py-1.5 bg-device-accent text-white font-bold border border-white/20">
             ● ORIGINAL (ECHTFARBE)
           </button>
@@ -1314,6 +1319,20 @@
                     <textarea id="art-desc-de" rows="2" placeholder="Werkbeschreibung auf dem Kassenbon..."
                       class="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 text-white"></textarea>
                   </div>
+
+                  <!-- DETAILBILDER & KURZE VIDEOS (MEDIA GALLERY) -->
+                  <div class="sm:col-span-3 p-3 border border-dashed border-neutral-700 bg-neutral-900/50 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <label class="font-bold text-[11px] text-amber-300 cursor-pointer">
+                        🎞️ + DETAILBILDER &amp; KURZE VIDEOS (FÜR LEUCHTKASTEN-GALERIE):
+                        <input type="file" id="admin-gallery-input" multiple accept="image/*,video/mp4,video/webm"
+                          class="block mt-1 text-[11px] text-neutral-300">
+                      </label>
+                      <span class="text-[10px] text-neutral-400">Fotos → WebP (1600px) • Videos: MP4/WebM bis 25 MB</span>
+                    </div>
+                    <div id="admin-gallery-status" class="text-[10px] text-neutral-400"></div>
+                    <div id="admin-gallery-list" class="space-y-1.5"></div>
+                  </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-2 border-t border-neutral-800">
@@ -1872,6 +1891,37 @@
         return `mailto:${esc(s)}`;
       }
       return '#';
+    }
+
+    function isSafeVideoUrl(url) {
+      const s = String(url ?? '').trim();
+      if (!s || /['"\\<>\s]/.test(s)) return false;
+      if (/^https?:\/\//i.test(s)) return true;
+      if (s.startsWith('/') && !s.startsWith('//')) return true;
+      return false;
+    }
+
+    function getArtworkGalleryItems(art) {
+      if (!art) return [];
+      let raw = art.media_gallery;
+      if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch (_e) { raw = []; }
+      }
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(item => item && typeof item === 'object')
+        .map(item => {
+          const type = item.type === 'video' ? 'video' : 'image';
+          const url = String(item.url || '').trim();
+          const valid = type === 'video' ? isSafeVideoUrl(url) : isAllowedImgUrl(url);
+          if (!valid) return null;
+          return {
+            type,
+            url,
+            caption: String(item.caption || '').trim()
+          };
+        })
+        .filter(Boolean);
     }
 
     /* ---------------------------------------------------------------------
@@ -3052,6 +3102,11 @@
       const safeCode = esc(art.artwork_code);
       const safeTitle = esc(title);
       const safeDesc = esc(desc);
+      const gallery = getArtworkGalleryItems(art);
+      const hasVideo = gallery.some(g => g.type === 'video');
+      const mediaBadgeText = gallery.length > 0
+        ? ` (+${gallery.length}${hasVideo ? ' ▶' : ''})`
+        : '';
 
       return `
         <article class="receipt-entry border-2 border-thermal-ink p-3 sm:p-4 bg-thermal-paperBright/50 relative">
@@ -3098,7 +3153,7 @@
               <button type="button"
                 class="btn-open-lightbox pointer-events-auto px-2 py-1 bg-neutral-900/90 hover:bg-white hover:text-black text-white font-mono text-[10px] font-bold border border-white/20 shadow"
                 data-art-code="${safeCode}">
-                [ 🔍 LEUCHTKASTEN ]
+                [ 🔍 LEUCHTKASTEN${esc(mediaBadgeText)} ]
               </button>
             </div>
           </div>
@@ -4109,10 +4164,12 @@
        --------------------------------------------------------------------- */
     let activeLightboxArt = null;
     let activeLightboxMode = 'color';
+    let activeLightboxGalleryIdx = -1; // -1 = Hauptwerk (Echtfarbe/1-Bit), 0..N-1 = Detailbild/Video
 
     function openLightbox(art) {
       activeLightboxArt = art;
       activeLightboxMode = 'color';
+      activeLightboxGalleryIdx = -1;
       sound.playClick();
       trackRecentlyViewed('artwork', art.artwork_code);
 
@@ -4169,12 +4226,45 @@
       if (!activeLightboxArt) return;
       const visuals = getVisualPairForItem(activeLightboxArt);
       const stage = document.getElementById('lightbox-stage-container');
+      const captionEl = document.getElementById('lightbox-media-caption');
+      const stripEl = document.getElementById('lightbox-gallery-strip');
+      const btnColor = document.getElementById('btn-lb-color');
+      const btnDither = document.getElementById('btn-lb-dither');
+      const gallery = getArtworkGalleryItems(activeLightboxArt);
 
-      if (activeLightboxMode === 'color') {
+      // Laufendes Video sauber pausieren bevor Inhalt gewechselt wird
+      stage.querySelector('video')?.pause();
+
+      if (activeLightboxGalleryIdx >= gallery.length) {
+        activeLightboxGalleryIdx = -1;
+      }
+
+      if (activeLightboxGalleryIdx >= 0) {
+        const item = gallery[activeLightboxGalleryIdx];
+        if (item.type === 'video') {
+          stage.innerHTML = `
+            <video src="${esc(item.url)}" controls playsinline muted loop autoplay
+                   class="w-full h-full object-contain bg-black"></video>
+          `;
+        } else {
+          stage.innerHTML = `
+            <img src="${esc(item.url)}" class="w-full h-full object-contain"
+                 alt="${esc(item.caption || activeLightboxArt.title_de)}">
+          `;
+        }
+        if (captionEl) {
+          captionEl.textContent = item.caption || (item.type === 'video' ? 'Atelier-Video' : `Detailansicht ${activeLightboxGalleryIdx + 1}`);
+          captionEl.classList.remove('hidden');
+        }
+      } else if (activeLightboxMode === 'color') {
+        const mainColor = isAllowedImgUrl(activeLightboxArt.image_hd_url)
+          ? esc(activeLightboxArt.image_hd_url)
+          : visuals.colorSrc;
         stage.innerHTML = `
-          <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';"
+          <img src="${mainColor}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';"
                class="w-full h-full object-contain" alt="${esc(activeLightboxArt.title_de)}">
         `;
+        if (captionEl) captionEl.classList.add('hidden');
       } else {
         stage.innerHTML = `
           <div class="w-full h-full p-5 bg-[#F4F4F0] flex flex-col items-center justify-center">
@@ -4183,21 +4273,91 @@
             <div class="text-[10px] font-mono text-black font-bold mt-2">384PX 1-BIT THERMO-PROOF // ${esc(activeLightboxArt.artwork_code)}</div>
           </div>
         `;
+        if (captionEl) captionEl.classList.add('hidden');
+      }
+
+      if (btnColor && btnDither) {
+        const isMainColor = activeLightboxGalleryIdx === -1 && activeLightboxMode === 'color';
+        const isMainDither = activeLightboxGalleryIdx === -1 && activeLightboxMode === 'dither';
+        btnColor.className = isMainColor
+          ? 'px-3.5 py-1.5 bg-device-accent text-white font-bold border border-white/20'
+          : 'px-3.5 py-1.5 bg-neutral-900 text-neutral-300 hover:text-white border border-neutral-700 font-bold';
+        btnDither.className = isMainDither
+          ? 'px-3.5 py-1.5 bg-device-accent text-white font-bold border border-white/20'
+          : 'px-3.5 py-1.5 bg-neutral-900 text-neutral-300 hover:text-white border border-neutral-700 font-bold';
+      }
+
+      if (stripEl) {
+        if (gallery.length === 0) {
+          stripEl.innerHTML = '';
+          stripEl.classList.add('hidden');
+        } else {
+          const mainBtnCls = activeLightboxGalleryIdx === -1 && activeLightboxMode === 'color'
+            ? 'border-device-accent ring-1 ring-device-accent'
+            : 'border-neutral-700 hover:border-neutral-400';
+          const itemsHtml = gallery.map((item, idx) => {
+            const activeCls = activeLightboxGalleryIdx === idx
+              ? 'border-device-accent ring-1 ring-device-accent'
+              : 'border-neutral-700 hover:border-neutral-400';
+            if (item.type === 'video') {
+              return `
+                <button type="button" data-lb-idx="${idx}" title="${esc(item.caption || 'Video')}"
+                  class="shrink-0 w-12 h-12 border ${activeCls} bg-neutral-900 text-amber-300 flex flex-col items-center justify-center text-[9px] font-bold">
+                  <span class="text-sm leading-none">▶</span>
+                  <span>VIDEO</span>
+                </button>
+              `;
+            }
+            return `
+              <button type="button" data-lb-idx="${idx}" title="${esc(item.caption || `Detail ${idx + 1}`)}"
+                class="shrink-0 w-12 h-12 border ${activeCls} bg-neutral-900 overflow-hidden">
+                <img src="${esc(item.url)}" class="w-full h-full object-cover" alt="${esc(item.caption || `Detail ${idx + 1}`)}">
+              </button>
+            `;
+          }).join('');
+
+          stripEl.innerHTML = `
+            <button type="button" data-lb-idx="-1" title="Hauptbild"
+              class="shrink-0 w-12 h-12 border ${mainBtnCls} bg-neutral-900 overflow-hidden relative">
+              <img src="${visuals.colorSrc}" onerror="this.onerror=null;this.src='${visuals.fallbackColor}';" class="w-full h-full object-cover" alt="Hauptbild">
+              <span class="absolute inset-x-0 bottom-0 bg-black/75 text-[8px] text-white text-center">HAUPT</span>
+            </button>
+            ${itemsHtml}
+          `;
+          stripEl.classList.remove('hidden');
+
+          stripEl.querySelectorAll('[data-lb-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              sound.playClick();
+              const idx = Number(btn.getAttribute('data-lb-idx'));
+              if (idx === -1) {
+                activeLightboxGalleryIdx = -1;
+                activeLightboxMode = 'color';
+              } else {
+                activeLightboxGalleryIdx = idx;
+              }
+              updateLightboxStage();
+            });
+          });
+        }
       }
     }
 
     function closeLightbox() {
       const modal = document.getElementById('artwork-lightbox');
+      document.getElementById('lightbox-stage-container')?.querySelector('video')?.pause();
       modal.classList.add('opacity-0');
       setTimeout(() => modal.classList.add('hidden'), 200);
     }
 
     document.getElementById('btn-close-lightbox').addEventListener('click', closeLightbox);
     document.getElementById('btn-lb-color').addEventListener('click', () => {
+      activeLightboxGalleryIdx = -1;
       activeLightboxMode = 'color';
       updateLightboxStage();
     });
     document.getElementById('btn-lb-dither').addEventListener('click', () => {
+      activeLightboxGalleryIdx = -1;
       activeLightboxMode = 'dither';
       updateLightboxStage();
     });
@@ -4530,6 +4690,7 @@
     let adminImageDirty = false;
     let adminSourceIsFallback = false;
     let artworkEditLoadSeq = 0;
+    let adminGalleryItems = []; // [{ type: 'image'|'video', url, caption, pendingBlob?, pendingExt?, pendingMime?, previewUrl? }]
 
     function syncAdminCropControlsUI() {
       const angEl = document.getElementById('crop-angle');
@@ -5002,6 +5163,203 @@
       return { ditherUrl, colorUrl };
     }
 
+    function clearAdminGalleryState() {
+      adminGalleryItems.forEach(it => {
+        if (it.previewUrl && it.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(it.previewUrl);
+        }
+      });
+      adminGalleryItems = [];
+      const inp = document.getElementById('admin-gallery-input');
+      if (inp) inp.value = '';
+      const st = document.getElementById('admin-gallery-status');
+      if (st) st.textContent = '';
+      renderAdminGalleryList();
+    }
+
+    function renderAdminGalleryList() {
+      const listEl = document.getElementById('admin-gallery-list');
+      if (!listEl) return;
+      if (adminGalleryItems.length === 0) {
+        listEl.innerHTML = `<div class="text-[10px] text-neutral-500">Noch keine Detailbilder oder Videos angehängt.</div>`;
+        return;
+      }
+      listEl.innerHTML = adminGalleryItems.map((it, idx) => {
+        const srcUrl = it.previewUrl || it.url || '';
+        const safeSrc = (srcUrl.startsWith('blob:') || isAllowedImgUrl(srcUrl) || isSafeVideoUrl(srcUrl)) ? esc(srcUrl) : '';
+        const thumb = it.type === 'video'
+          ? `<div class="relative w-12 h-12 bg-black border border-neutral-700 shrink-0 overflow-hidden flex items-center justify-center">
+               ${safeSrc ? `<video src="${safeSrc}" muted playsinline class="w-full h-full object-cover"></video>` : ''}
+               <span class="absolute bottom-0 inset-x-0 bg-black/80 text-[8px] text-amber-300 font-bold text-center">▶ VIDEO</span>
+             </div>`
+          : `<div class="w-12 h-12 bg-neutral-950 border border-neutral-700 shrink-0 overflow-hidden">
+               ${safeSrc ? `<img src="${safeSrc}" class="w-full h-full object-cover" alt="Detail">` : ''}
+             </div>`;
+        return `
+          <div class="flex items-center gap-2 p-1.5 bg-neutral-950 border border-neutral-800">
+            ${thumb}
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="text-[9px] text-neutral-400">
+                ${it.type === 'video' ? '🎬 VIDEO' : '🖼️ DETAILBILD'} #${idx + 1}
+                ${it.pendingBlob ? '<span class="text-amber-300 ml-1">(wird beim Speichern hochgeladen)</span>' : '<span class="text-emerald-400 ml-1">(gespeichert)</span>'}
+              </div>
+              <input type="text" data-gal-caption="${idx}" value="${esc(it.caption || '')}"
+                placeholder="Optionale Beschriftung (z.B. Papierstruktur / Licht-Schwenk)"
+                class="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 text-[10px] text-white">
+            </div>
+            <div class="flex flex-col gap-0.5 shrink-0">
+              <button type="button" data-gal-up="${idx}" class="px-1.5 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-[9px] text-white border border-neutral-700" title="Nach oben">↑</button>
+              <button type="button" data-gal-del="${idx}" class="px-1.5 py-0.5 bg-red-950/70 hover:bg-red-800 text-[9px] text-red-200 border border-red-800" title="Entfernen">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-gal-caption]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.getAttribute('data-gal-caption'));
+          if (adminGalleryItems[i]) adminGalleryItems[i].caption = inp.value;
+        });
+      });
+
+      listEl.querySelectorAll('[data-gal-up]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-gal-up'));
+          if (i <= 0 || !adminGalleryItems[i]) return;
+          const tmp = adminGalleryItems[i - 1];
+          adminGalleryItems[i - 1] = adminGalleryItems[i];
+          adminGalleryItems[i] = tmp;
+          renderAdminGalleryList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-gal-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-gal-del'));
+          const removed = adminGalleryItems.splice(i, 1)[0];
+          if (removed?.previewUrl && removed.previewUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(removed.previewUrl);
+          }
+          renderAdminGalleryList();
+        });
+      });
+    }
+
+    async function compressDetailImageToWebpBlob(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = e => resolve(e.target.result);
+        r.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
+        r.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Bild konnte nicht dekodiert werden.'));
+        el.src = dataUrl;
+      });
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await canvasToBlob(c, 'image/webp', 0.88);
+      if (!blob) throw new Error('WebP-Konvertierung fehlgeschlagen.');
+      return blob;
+    }
+
+    document.getElementById('admin-gallery-input')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      const st = document.getElementById('admin-gallery-status');
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        if (file.type === 'video/mp4' || file.type === 'video/webm') {
+          if (file.size > 26214400) {
+            if (st) {
+              st.textContent = `⚠ ${file.name} ist grösser als 25 MB (${(file.size / 1048576).toFixed(1)} MB) und wurde übersprungen.`;
+              st.className = 'text-[10px] text-amber-300 font-bold';
+            }
+            continue;
+          }
+          const ext = file.type === 'video/webm' ? 'webm' : 'mp4';
+          adminGalleryItems.push({
+            type: 'video',
+            url: '',
+            caption: '',
+            pendingBlob: file,
+            pendingExt: ext,
+            pendingMime: file.type,
+            previewUrl: URL.createObjectURL(file)
+          });
+        } else if (file.type.startsWith('image/')) {
+          try {
+            if (st) {
+              st.textContent = `Optimiere ${file.name}...`;
+              st.className = 'text-[10px] text-neutral-300';
+            }
+            const webpBlob = await compressDetailImageToWebpBlob(file);
+            adminGalleryItems.push({
+              type: 'image',
+              url: '',
+              caption: '',
+              pendingBlob: webpBlob,
+              pendingExt: 'webp',
+              pendingMime: 'image/webp',
+              previewUrl: URL.createObjectURL(webpBlob)
+            });
+          } catch (err) {
+            if (st) {
+              st.textContent = `Fehler bei ${file.name}: ${err.message}`;
+              st.className = 'text-[10px] text-red-400';
+            }
+          }
+        } else if (st) {
+          st.textContent = `⚠ Nicht unterstütztes Format (${file.name}). Bitte JPG/PNG/WebP oder MP4/WebM verwenden.`;
+          st.className = 'text-[10px] text-amber-300 font-bold';
+        }
+      }
+
+      e.target.value = '';
+      if (st && !st.textContent.startsWith('⚠') && !st.textContent.startsWith('Fehler')) {
+        st.textContent = `✓ ${adminGalleryItems.length} Medien in der Galerie (werden beim Speichern hochgeladen).`;
+        st.className = 'text-[10px] text-emerald-400';
+      }
+      renderAdminGalleryList();
+    });
+
+    async function uploadAdminGalleryItems(code) {
+      const result = [];
+      const ts = Date.now();
+      for (let i = 0; i < adminGalleryItems.length; i++) {
+        const it = adminGalleryItems[i];
+        if (it.pendingBlob) {
+          const prefix = it.type === 'video' ? 'video' : 'detail';
+          const path = `artworks/${code}/${prefix}_${ts}_${i}.${it.pendingExt || 'webp'}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from('public-artworks')
+            .upload(path, it.pendingBlob, { upsert: true, contentType: it.pendingMime || 'application/octet-stream' });
+          if (upErr) {
+            throw new Error(`Upload fehlgeschlagen (${path}): ${upErr.message} — bitte 10-artwork-media-gallery.sql in Supabase ausführen.`);
+          }
+          const publicUrl = supabaseClient.storage.from('public-artworks').getPublicUrl(path).data.publicUrl;
+          result.push({
+            type: it.type,
+            url: publicUrl,
+            caption: String(it.caption || '').trim()
+          });
+        } else if (it.url) {
+          result.push({
+            type: it.type === 'video' ? 'video' : 'image',
+            url: it.url,
+            caption: String(it.caption || '').trim()
+          });
+        }
+      }
+      return result;
+    }
+
     // Kunstwerk in Supabase Storage & Datenbank speichern
     document.getElementById('form-admin-artwork').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -5044,6 +5402,15 @@
         document.getElementById('art-status').value = 'available';
       }
 
+      let uploadedGallery = [];
+      try {
+        uploadedGallery = await uploadAdminGalleryItems(code);
+      } catch (galErr) {
+        statusEl.textContent = galErr.message;
+        statusEl.className = 'text-[11px] font-bold text-red-400';
+        return;
+      }
+
       const payload = {
         artwork_code: code,
         slug,
@@ -5067,13 +5434,22 @@
         image_dither_url: ditherUrl,
         image_color_url: colorUrl,
         ...(hdUrl ? { image_hd_url: hdUrl } : {}),
+        media_gallery: uploadedGallery,
         is_published: isPublishedChecked
       };
 
-      const { error } = await supabaseClient.from('artworks').upsert(payload, { onConflict: 'artwork_code' });
+      let { error } = await supabaseClient.from('artworks').upsert(payload, { onConflict: 'artwork_code' });
+
+      if (error && uploadedGallery.length === 0 && /media_gallery/i.test(error.message || '')) {
+        const legacyPayload = { ...payload };
+        delete legacyPayload.media_gallery;
+        ({ error } = await supabaseClient.from('artworks').upsert(legacyPayload, { onConflict: 'artwork_code' }));
+      }
 
       if (error) {
-        statusEl.textContent = `Fehler beim Speichern (bitte Schema-Update & RLS prüfen): ${error.message}`;
+        statusEl.textContent = /media_gallery/i.test(error.message || '')
+          ? 'Bitte zuerst 10-artwork-media-gallery.sql in Supabase ausführen, um Detailbilder/Videos zu speichern.'
+          : `Fehler beim Speichern (bitte Schema-Update & RLS prüfen): ${error.message}`;
         statusEl.className = 'text-[11px] font-bold text-red-400';
       } else {
         delete state.ditherCache[code];
@@ -5082,6 +5458,7 @@
         editingArtworkImages = null;
         adminImageDirty = false;
         adminSourceIsFallback = false;
+        clearAdminGalleryState();
         document.getElementById('form-admin-artwork').reset();
         document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
         rawAdminImageCanvas = null;
@@ -5210,6 +5587,9 @@
           document.getElementById('art-ed-rem').value = art.edition_remaining ?? 1;
           document.getElementById('art-desc-de').value = art.description_de || '';
           document.getElementById('art-published').checked = Boolean(art.is_published);
+          clearAdminGalleryState();
+          adminGalleryItems = getArtworkGalleryItems(art).map(g => ({ ...g }));
+          renderAdminGalleryList();
           const editSeq = ++artworkEditLoadSeq;
           const cropDimsEl = document.getElementById('admin-crop-dims');
           if (cropDimsEl && (art.image_color_url || art.image_dither_url)) {
@@ -5896,6 +6276,7 @@
       editingArtworkImages = null;
       adminImageDirty = false;
       adminSourceIsFallback = false;
+      clearAdminGalleryState();
       document.getElementById('form-admin-artwork').reset();
       document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
       rawAdminImageCanvas = null;
@@ -6390,6 +6771,11 @@
         pushIfUrl(item.image_dither_url);
         pushIfUrl(item.image_color_url);
         pushIfUrl(item.image_hd_url);
+        if (Array.isArray(item.media_gallery)) {
+          item.media_gallery.forEach(g => {
+            if (g && g.type === 'image') pushIfUrl(g.url);
+          });
+        }
       });
       if (state.profile) {
         pushIfUrl(state.profile.image_dither_url);
