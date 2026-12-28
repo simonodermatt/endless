@@ -1,7 +1,7 @@
 /* ============================================================================
    AMZEICHNEN.CH — SERVICE WORKER (PWA + OFFLINE ARCHIV)
    ============================================================================ */
-const SHELL_CACHE = 'amz-shell-v16';
+const SHELL_CACHE = 'amz-shell-v17';
 const CDN_CACHE = 'amz-cdn-v1';
 const MEDIA_CACHE = 'amz-media-v2';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, CDN_CACHE, MEDIA_CACHE]);
@@ -91,6 +91,15 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // Range-Anfragen (Video-Streaming) und eigenständige Canva-Kopie /zwischen nicht abfangen
+  if (
+    request.headers.has('range') ||
+    url.pathname === '/zwischen' ||
+    url.pathname.startsWith('/zwischen/')
+  ) {
+    return;
+  }
 
   // Nie Supabase REST-API, Auth oder private Storage-Buckets cachen
   if (
