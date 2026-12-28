@@ -706,6 +706,8 @@
             [ + AUF DEN SAMMEL-BON DRUCKEN ]
           </button>
 
+          <div id="lb-print-options" class="hidden pt-1 space-y-1.5"></div>
+
           <button id="btn-lb-print-single" class="w-full py-1.5 px-3 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 text-[11px] font-bold transition-colors">
             🖨️ WERK-BELEG FÜR 80mm THERMODRUCKER ÖFFNEN
           </button>
@@ -1312,6 +1314,27 @@
                   </div>
                   <div class="flex items-end pb-1">
                     <span class="text-[10px] text-neutral-500">Geburtsdatum-Basis: 03.11.1970</span>
+                  </div>
+
+                  <!-- FINE-ART-PRINT EDITIONEN DIREKT AM ORIGINAL -->
+                  <div class="sm:col-span-3 p-3 border border-neutral-700 bg-neutral-900/60 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <label class="flex items-center gap-2 font-bold text-[11px] text-emerald-300 cursor-pointer">
+                        <input type="checkbox" id="art-print-enabled" class="accent-emerald-500">
+                        <span>🖨️ AUCH ALS FINE-ART-PRINT AM ORIGINAL ANBIETEN</span>
+                      </label>
+                      <span class="text-[10px] text-neutral-500">Bei Holz/Handyfoto einfach aus lassen</span>
+                    </div>
+                    <div id="admin-print-options-wrap" class="hidden space-y-2 pt-1 border-t border-neutral-800">
+                      <div class="flex flex-wrap gap-1.5">
+                        <button type="button" data-add-print-preset="A4" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">+ A4 (50er · 75 CHF)</button>
+                        <button type="button" data-add-print-preset="A3" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">+ A3 (25er · 145 CHF)</button>
+                        <button type="button" data-add-print-preset="PANORAMA" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">+ PANORAMA (20er · 145 CHF)</button>
+                        <button type="button" data-add-print-preset="A2" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 text-[10px] font-bold">+ A2 (10er · 260 CHF)</button>
+                        <button type="button" data-add-print-preset="CUSTOM" class="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-neutral-600 text-[10px] font-bold">+ FREIES FORMAT</button>
+                      </div>
+                      <div id="admin-print-options-list" class="space-y-1.5"></div>
+                    </div>
                   </div>
 
                   <div class="sm:col-span-3">
@@ -3103,6 +3126,7 @@
       const safeTitle = esc(title);
       const safeDesc = esc(desc);
       const gallery = getArtworkGalleryItems(art);
+      const printOpts = getArtworkPrintOptions(art);
       const hasVideo = gallery.some(g => g.type === 'video');
       const mediaBadgeText = gallery.length > 0
         ? ` (+${gallery.length}${hasVideo ? ' ▶' : ''})`
@@ -3217,6 +3241,28 @@
               </button>
             `}
           </div>
+
+          ${printOpts.length > 0 ? `
+            <div class="mt-2 pt-2 border-t border-dashed border-thermal-ink/60 font-mono">
+              <div class="text-[9px] text-thermal-faded uppercase mb-1.5">FINE-ART-PRINT EDITIONEN VOM ORIGINAL:</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${printOpts.map(opt => {
+                  const soldOut = opt.edition_remaining <= 0;
+                  return `
+                    <button type="button"
+                      ${soldOut ? 'disabled' : ''}
+                      class="btn-add-print-to-cart px-2.5 py-1 border border-thermal-ink text-[10px] font-bold transition-colors ${soldOut ? 'opacity-45 line-through cursor-not-allowed bg-black/5' : 'bg-white/70 hover:bg-device-accent hover:text-white'}"
+                      data-art-code="${safeCode}"
+                      data-print-key="${esc(opt.key)}">
+                      ${soldOut
+                        ? `[ ${esc(opt.key)} VERGRIFFEN ]`
+                        : `[ + PRINT ${esc(opt.key)} · ${opt.price_chf.toFixed(0)} CHF (${opt.edition_remaining}/${opt.edition_size}) ]`}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </article>
       `;
     }
@@ -3769,6 +3815,15 @@
         });
       });
 
+      // 3b. Fine-Art-Print Edition vom Original auf den Bon drucken
+      container.querySelectorAll('.btn-add-print-to-cart').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-art-code');
+          const printKey = btn.getAttribute('data-print-key');
+          addItemToCartSlip('artwork_print', code, printKey);
+        });
+      });
+
       // 4. KALLAX Türen/Boxen-Konfigurator auf Produktkarten
       container.querySelectorAll('.kallax-size-select').forEach(sel => {
         sel.addEventListener('change', () => {
@@ -3837,7 +3892,21 @@
     /* ---------------------------------------------------------------------
        8. SAMMEL-BON (WARENKORB) & BESTELL- / RESERVATIONS-CHECKOUT
        --------------------------------------------------------------------- */
-    function addItemToCartSlip(type, code) {
+    function getArtworkPrintOptions(art) {
+      if (!art || !Array.isArray(art.print_options)) return [];
+      return art.print_options
+        .map(o => ({
+          key: String(o?.key || '').trim().toUpperCase(),
+          label: String(o?.label || '').trim(),
+          dimensions_mm: String(o?.dimensions_mm || '').trim(),
+          price_chf: Number(o?.price_chf) || 0,
+          edition_size: Math.max(1, Number(o?.edition_size) || 1),
+          edition_remaining: Math.max(0, Number(o?.edition_remaining) ?? 0)
+        }))
+        .filter(o => o.key && o.price_chf > 0);
+    }
+
+    function addItemToCartSlip(type, code, extraKey = null) {
       sound.playClick();
       sound.playStep(310);
 
@@ -3857,6 +3926,28 @@
           typeLabel: 'UNIKAT/EDITION',
           price: Number(art.price_chf),
           unique: art.edition_type === 'original',
+          isFoil: false
+        };
+      } else if (type === 'artwork_print') {
+        const art = state.artworks.find(a => a.artwork_code === code);
+        if (!art) return;
+        const opt = getArtworkPrintOptions(art).find(o => o.key === String(extraKey || '').trim().toUpperCase());
+        if (!opt) return;
+        if (opt.edition_remaining <= 0) {
+          alert(`Die Print-Edition ${opt.key} für ${art.artwork_code} ist leider vergriffen.`);
+          return;
+        }
+        const artTitle = state.lang === 'en' ? (art.title_en || art.title_de) : art.title_de;
+        itemObj = {
+          type: 'artwork_print',
+          refCode: art.artwork_code,
+          printKey: opt.key,
+          code: `${art.artwork_code}-PRT-${opt.key}`,
+          title: `${artTitle} [${opt.label || `Fine-Art-Print ${opt.key}`}]`,
+          typeLabel: `FINE-ART-PRINT (${opt.key})`,
+          price: Number(opt.price_chf),
+          unique: false,
+          maxQty: opt.edition_remaining,
           isFoil: false
         };
       } else if (type === 'product') {
@@ -3928,6 +4019,10 @@
       if (existing) {
         if (existing.unique) {
           alert(`Das Werk ${itemObj.code} ist ein 1/1 Unikat und befindet sich bereits auf deinem Sammel-Bon.`);
+          return;
+        }
+        if (itemObj.maxQty && existing.qty >= itemObj.maxQty) {
+          alert(`Für ${itemObj.code} sind maximal ${itemObj.maxQty} Exemplare verfügbar.`);
           return;
         }
         existing.qty += 1;
@@ -4074,6 +4169,7 @@
         type: i.type,
         code: i.refCode || i.code,
         qty: i.qty,
+        ...(i.printKey ? { print_key: i.printKey } : {}),
         ...(i.kallaxSize ? { kallax_size: i.kallaxSize } : {}),
         ...(i.kallaxCells ? { kallax_cells: i.kallaxCells } : {})
       }));
@@ -4210,6 +4306,40 @@
         addItemToCartSlip('artwork', art.artwork_code);
         closeLightbox();
       };
+
+      const lbPrintWrap = document.getElementById('lb-print-options');
+      if (lbPrintWrap) {
+        const printOpts = getArtworkPrintOptions(art);
+        if (printOpts.length === 0) {
+          lbPrintWrap.innerHTML = '';
+          lbPrintWrap.classList.add('hidden');
+        } else {
+          lbPrintWrap.classList.remove('hidden');
+          lbPrintWrap.innerHTML = `
+            <div class="text-[10px] text-neutral-400 font-bold tracking-wider">ODER ALS FINE-ART-PRINT BESTELLEN:</div>
+            ${printOpts.map(opt => {
+              const soldOut = opt.edition_remaining <= 0;
+              const dimsTxt = opt.dimensions_mm ? ` • ${esc(opt.dimensions_mm)}` : '';
+              return `
+                <button type="button"
+                  ${soldOut ? 'disabled' : ''}
+                  data-lb-print-key="${esc(opt.key)}"
+                  class="w-full py-2 px-3 border text-left font-bold text-[11px] flex items-center justify-between gap-2 transition-colors ${soldOut ? 'border-neutral-800 bg-neutral-900/50 text-neutral-500 line-through cursor-not-allowed' : 'border-emerald-600/70 bg-emerald-950/40 hover:bg-emerald-700 text-emerald-100'}">
+                  <span>${esc(opt.label || `Fine-Art-Print ${opt.key}`)}${dimsTxt} (${opt.edition_remaining}/${opt.edition_size})</span>
+                  <span class="shrink-0">${opt.price_chf.toFixed(2)} CHF</span>
+                </button>
+              `;
+            }).join('')}
+          `;
+          lbPrintWrap.querySelectorAll('[data-lb-print-key]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const pKey = btn.getAttribute('data-lb-print-key');
+              addItemToCartSlip('artwork_print', art.artwork_code, pKey);
+              closeLightbox();
+            });
+          });
+        }
+      }
 
       document.getElementById('btn-lb-print-single').onclick = () => {
         print80mmArtworkCoA(art);
@@ -4437,13 +4567,14 @@
       const sheet = document.getElementById('thermal-print-sheet');
       const now = new Date().toLocaleString('de-CH');
       const items = Array.isArray(order.items) ? order.items : [];
-      const firstArtItem = items.find(i => state.artworks.some(a => a.artwork_code === i.code));
-      const qrTarget = firstArtItem
-        ? `https://amzeichnen.ch/?id=${encodeURIComponent(firstArtItem.code)}`
+      const firstArtItem = items.find(i => state.artworks.some(a => a.artwork_code === (i.ref_code || i.code)));
+      const firstArtCode = firstArtItem ? (firstArtItem.ref_code || firstArtItem.code) : '';
+      const qrTarget = firstArtCode
+        ? `https://amzeichnen.ch/?id=${encodeURIComponent(firstArtCode)}`
         : 'https://amzeichnen.ch/';
       const qrMarkup = buildQrImgMarkup(
         qrTarget,
-        firstArtItem ? `WERK-PERMALINK: ${firstArtItem.code}` : 'ATELIER ARCHIV: AMZEICHNEN.CH'
+        firstArtCode ? `WERK-PERMALINK: ${firstArtCode}` : 'ATELIER ARCHIV: AMZEICHNEN.CH'
       );
 
       sheet.innerHTML = `
@@ -4691,6 +4822,150 @@
     let adminSourceIsFallback = false;
     let artworkEditLoadSeq = 0;
     let adminGalleryItems = []; // [{ type: 'image'|'video', url, caption, pendingBlob?, pendingExt?, pendingMime?, previewUrl? }]
+    let adminPrintOptions = []; // [{ key, label, dimensions_mm, price_chf, edition_size, edition_remaining }]
+
+    const PRINT_EDITION_PRESETS = {
+      A4: { key: 'A4', label: 'Fine-Art-Print A4', dimensions_mm: '210 x 297 mm', price_chf: 75, edition_size: 50, edition_remaining: 50 },
+      A3: { key: 'A3', label: 'Fine-Art-Print A3', dimensions_mm: '297 x 420 mm', price_chf: 145, edition_size: 25, edition_remaining: 25 },
+      PANORAMA: { key: 'PANO', label: 'Fine-Art-Print Panorama', dimensions_mm: '480 x 150 mm', price_chf: 145, edition_size: 20, edition_remaining: 20 },
+      A2: { key: 'A2', label: 'Fine-Art-Print A2', dimensions_mm: '420 x 594 mm', price_chf: 260, edition_size: 10, edition_remaining: 10 },
+      CUSTOM: { key: 'ED', label: 'Fine-Art-Print', dimensions_mm: '', price_chf: 145, edition_size: 20, edition_remaining: 20 }
+    };
+
+    function syncAdminPrintOptionsToggle() {
+      const cb = document.getElementById('art-print-enabled');
+      const wrap = document.getElementById('admin-print-options-wrap');
+      if (cb && wrap) {
+        wrap.classList.toggle('hidden', !cb.checked);
+      }
+    }
+
+    function clearAdminPrintOptionsState() {
+      adminPrintOptions = [];
+      const cb = document.getElementById('art-print-enabled');
+      if (cb) cb.checked = false;
+      syncAdminPrintOptionsToggle();
+      renderAdminPrintOptionsList();
+    }
+
+    function addAdminPrintPreset(presetName) {
+      const tpl = PRINT_EDITION_PRESETS[presetName] || PRINT_EDITION_PRESETS.CUSTOM;
+      let key = tpl.key;
+      let n = 2;
+      while (adminPrintOptions.some(o => String(o.key).toUpperCase() === key)) {
+        key = `${tpl.key}${n++}`;
+      }
+      adminPrintOptions.push({ ...tpl, key });
+      const cb = document.getElementById('art-print-enabled');
+      if (cb && !cb.checked) {
+        cb.checked = true;
+        syncAdminPrintOptionsToggle();
+      }
+      renderAdminPrintOptionsList();
+    }
+
+    function getNormalizedAdminPrintOptions() {
+      const cb = document.getElementById('art-print-enabled');
+      if (!cb || !cb.checked) return [];
+      const seen = new Set();
+      return adminPrintOptions
+        .map(o => {
+          const key = String(o.key || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+          const edSize = Math.max(1, Number(o.edition_size) || 1);
+          const edRem = Math.min(edSize, Math.max(0, Number(o.edition_remaining) ?? edSize));
+          return {
+            key,
+            label: String(o.label || '').trim() || `Fine-Art-Print ${key}`,
+            dimensions_mm: String(o.dimensions_mm || '').trim(),
+            price_chf: Math.max(0, Number(o.price_chf) || 0),
+            edition_size: edSize,
+            edition_remaining: edRem
+          };
+        })
+        .filter(o => {
+          if (!o.key || o.price_chf <= 0 || seen.has(o.key)) return false;
+          seen.add(o.key);
+          return true;
+        });
+    }
+
+    function renderAdminPrintOptionsList() {
+      const listEl = document.getElementById('admin-print-options-list');
+      if (!listEl) return;
+      if (adminPrintOptions.length === 0) {
+        listEl.innerHTML = `<div class="text-[10px] text-neutral-500">Noch kein Print-Format gewählt — oben Preset anklicken.</div>`;
+        return;
+      }
+      listEl.innerHTML = adminPrintOptions.map((o, idx) => `
+        <div class="grid grid-cols-12 gap-1.5 items-end p-1.5 bg-neutral-950 border border-neutral-800 text-[10px]">
+          <div class="col-span-2">
+            <label class="block text-[9px] text-neutral-500">KÜRZEL</label>
+            <input type="text" data-prt-field="key" data-prt-idx="${idx}" value="${esc(o.key || '')}" placeholder="A3"
+              class="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 text-amber-300 font-bold uppercase">
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[9px] text-neutral-500">BEZEICHNUNG</label>
+            <input type="text" data-prt-field="label" data-prt-idx="${idx}" value="${esc(o.label || '')}" placeholder="Fine-Art-Print A3"
+              class="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 text-white">
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[9px] text-neutral-500">MASSE (MM)</label>
+            <input type="text" data-prt-field="dimensions_mm" data-prt-idx="${idx}" value="${esc(o.dimensions_mm || '')}" placeholder="297 x 420 mm"
+              class="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 text-white">
+          </div>
+          <div class="col-span-1">
+            <label class="block text-[9px] text-neutral-500">CHF</label>
+            <input type="number" step="0.05" min="1" data-prt-field="price_chf" data-prt-idx="${idx}" value="${esc(o.price_chf)}"
+              class="w-full px-1 py-1 bg-neutral-900 border border-neutral-700 text-white font-bold">
+          </div>
+          <div class="col-span-1">
+            <label class="block text-[9px] text-neutral-500">AUFL.</label>
+            <input type="number" min="1" data-prt-field="edition_size" data-prt-idx="${idx}" value="${esc(o.edition_size)}"
+              class="w-full px-1 py-1 bg-neutral-900 border border-neutral-700 text-white">
+          </div>
+          <div class="col-span-1">
+            <label class="block text-[9px] text-neutral-500">VERF.</label>
+            <input type="number" min="0" data-prt-field="edition_remaining" data-prt-idx="${idx}" value="${esc(o.edition_remaining)}"
+              class="w-full px-1 py-1 bg-neutral-900 border border-neutral-700 text-emerald-300 font-bold">
+          </div>
+          <div class="col-span-1 text-right">
+            <button type="button" data-prt-del="${idx}" class="w-full py-1 bg-red-950/70 hover:bg-red-800 text-red-200 border border-red-800 font-bold" title="Format entfernen">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-prt-field]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.getAttribute('data-prt-idx'));
+          const field = inp.getAttribute('data-prt-field');
+          if (!adminPrintOptions[i]) return;
+          adminPrintOptions[i][field] = (field === 'price_chf' || field === 'edition_size' || field === 'edition_remaining')
+            ? Number(inp.value)
+            : inp.value;
+        });
+      });
+
+      listEl.querySelectorAll('[data-prt-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-prt-del'));
+          adminPrintOptions.splice(i, 1);
+          renderAdminPrintOptionsList();
+        });
+      });
+    }
+
+    document.getElementById('art-print-enabled')?.addEventListener('change', (e) => {
+      syncAdminPrintOptionsToggle();
+      if (e.target.checked && adminPrintOptions.length === 0) {
+        addAdminPrintPreset('A3');
+      }
+    });
+
+    document.querySelectorAll('[data-add-print-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addAdminPrintPreset(btn.getAttribute('data-add-print-preset'));
+      });
+    });
 
     function syncAdminCropControlsUI() {
       const angEl = document.getElementById('crop-angle');
@@ -5415,6 +5690,8 @@
         return;
       }
 
+      const printOptions = getNormalizedAdminPrintOptions();
+
       const payload = {
         artwork_code: code,
         slug,
@@ -5439,21 +5716,28 @@
         image_color_url: colorUrl,
         ...(hdUrl ? { image_hd_url: hdUrl } : {}),
         media_gallery: uploadedGallery,
+        print_options: printOptions,
         is_published: isPublishedChecked
       };
 
       let { error } = await supabaseClient.from('artworks').upsert(payload, { onConflict: 'artwork_code' });
 
-      if (error && uploadedGallery.length === 0 && /media_gallery/i.test(error.message || '')) {
+      if (error && (
+        (uploadedGallery.length === 0 && /media_gallery/i.test(error.message || '')) ||
+        (printOptions.length === 0 && /print_options/i.test(error.message || ''))
+      )) {
         const legacyPayload = { ...payload };
-        delete legacyPayload.media_gallery;
+        if (uploadedGallery.length === 0) delete legacyPayload.media_gallery;
+        if (printOptions.length === 0) delete legacyPayload.print_options;
         ({ error } = await supabaseClient.from('artworks').upsert(legacyPayload, { onConflict: 'artwork_code' }));
       }
 
       if (error) {
-        statusEl.textContent = /media_gallery/i.test(error.message || '')
-          ? 'Bitte zuerst 10-artwork-media-gallery.sql in Supabase ausführen, um Detailbilder/Videos zu speichern.'
-          : `Fehler beim Speichern (bitte Schema-Update & RLS prüfen): ${error.message}`;
+        statusEl.textContent = /print_options/i.test(error.message || '')
+          ? 'Bitte zuerst 11-artwork-print-options.sql in Supabase ausführen, um Print-Optionen zu speichern.'
+          : (/media_gallery/i.test(error.message || '')
+            ? 'Bitte zuerst 10-artwork-media-gallery.sql in Supabase ausführen, um Detailbilder/Videos zu speichern.'
+            : `Fehler beim Speichern (bitte Schema-Update & RLS prüfen): ${error.message}`);
         statusEl.className = 'text-[11px] font-bold text-red-400';
       } else {
         delete state.ditherCache[code];
@@ -5463,6 +5747,7 @@
         adminImageDirty = false;
         adminSourceIsFallback = false;
         clearAdminGalleryState();
+        clearAdminPrintOptionsState();
         document.getElementById('form-admin-artwork').reset();
         document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
         rawAdminImageCanvas = null;
@@ -5485,6 +5770,7 @@
       tbody.innerHTML = state.artworks.map(a => {
         const safeCode = esc(a.artwork_code);
         const isArtLive = Boolean(a.is_published && a.status !== 'draft');
+        const printBadgeOpts = getArtworkPrintOptions(a);
         let vis = { colorSrc: '', fallbackColor: '' };
         try {
           vis = getVisualPairForItem(a);
@@ -5501,7 +5787,10 @@
           <td class="py-1.5 px-2 align-middle">${esc(a.title_de)}</td>
           <td class="py-1.5 px-2 text-neutral-400 align-middle">${esc(getCategoryMeta(a.category).name_de)}</td>
           <td class="py-1.5 px-2 text-neutral-300 align-middle">${esc(getFramingDisplay(a))}</td>
-          <td class="py-1.5 px-2 font-bold align-middle">${Number(a.price_chf).toFixed(2)} CHF</td>
+          <td class="py-1.5 px-2 font-bold align-middle">
+            <div>${Number(a.price_chf).toFixed(2)} CHF</div>
+            ${printBadgeOpts.length > 0 ? `<div class="text-[9px] text-emerald-300 font-normal">🖨️ ${printBadgeOpts.map(o => esc(o.key)).join(', ')}</div>` : ''}
+          </td>
           <td class="py-1.5 px-2 space-x-1 align-middle">
             <span class="px-1.5 py-0.5 border ${isArtLive ? 'border-emerald-500 text-emerald-300' : 'border-neutral-600 text-neutral-400'} text-[10px]">
               ${isArtLive ? 'LIVE' : 'ENTWURF'}
@@ -5594,6 +5883,14 @@
           clearAdminGalleryState();
           adminGalleryItems = getArtworkGalleryItems(art).map(g => ({ ...g }));
           renderAdminGalleryList();
+          clearAdminPrintOptionsState();
+          adminPrintOptions = getArtworkPrintOptions(art).map(o => ({ ...o }));
+          if (adminPrintOptions.length > 0) {
+            const prtCb = document.getElementById('art-print-enabled');
+            if (prtCb) prtCb.checked = true;
+            syncAdminPrintOptionsToggle();
+          }
+          renderAdminPrintOptionsList();
           const editSeq = ++artworkEditLoadSeq;
           const cropDimsEl = document.getElementById('admin-crop-dims');
           if (cropDimsEl && (art.image_color_url || art.image_dither_url)) {
@@ -6281,6 +6578,7 @@
       adminImageDirty = false;
       adminSourceIsFallback = false;
       clearAdminGalleryState();
+      clearAdminPrintOptionsState();
       document.getElementById('form-admin-artwork').reset();
       document.getElementById('art-created-date').value = new Date().toISOString().split('T')[0];
       rawAdminImageCanvas = null;
