@@ -293,9 +293,9 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Versandkosten (ATELIER-Abholung oder ab 90 CHF gratis, sonst 4.90 CHF)
+  -- Versandkosten (ATELIER-Abholung oder ab 180 CHF gratis, sonst 4.90 CHF)
   v_shipping := CASE
-    WHEN v_pay = 'atelier_pickup' OR v_subtotal >= 90.00 OR v_subtotal = 0 THEN 0.00
+    WHEN v_pay = 'atelier_pickup' OR v_subtotal >= 180.00 OR v_subtotal = 0 THEN 0.00
     ELSE 4.90
   END;
   v_total := v_subtotal + v_shipping;

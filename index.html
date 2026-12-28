@@ -603,7 +603,7 @@
                   <span id="cart-shipping">0.00 CHF</span>
                 </div>
                 <div class="text-[9px] text-thermal-faded">
-                  * Kostenloser Versand ab 90 CHF (darunter 4.90 CHF A-Post Plus)
+                  * Kostenloser Versand ab 180 CHF (darunter 4.90 CHF A-Post Plus)
                 </div>
                 <div class="flex justify-between text-sm font-bold pt-1.5 border-t border-thermal-ink">
                   <span>TOTAL (CHF):</span>
@@ -3940,7 +3940,7 @@
 
     function getCartTotals(payMethod = null) {
       const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      const shipping = (payMethod === 'atelier_pickup' || subtotal === 0 || subtotal >= 90) ? 0 : 4.90;
+      const shipping = (payMethod === 'atelier_pickup' || subtotal === 0 || subtotal >= 180) ? 0 : 4.90;
       const total = subtotal + shipping;
       const count = state.cart.reduce((sum, i) => sum + i.qty, 0);
       return { subtotal, shipping, total, count };
@@ -6719,7 +6719,9 @@
       const params = new URLSearchParams(window.location.search);
       const idParam = params.get('id');
       if (idParam) {
-        const art = state.artworks.find(a => a.artwork_code.toUpperCase() === idParam.toUpperCase());
+        const normCode = (s) => String(s || '').trim().toUpperCase().replace(/_/g, '-');
+        const targetCode = normCode(idParam);
+        const art = state.artworks.find(a => normCode(a.artwork_code) === targetCode);
         if (art) openLightbox(art);
       }
       const legalParam = params.get('legal');

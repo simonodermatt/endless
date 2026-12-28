@@ -1510,7 +1510,14 @@ ${rects}
         app.offsetX = 0;
         app.offsetY = 0;
         updateAll();
-        statusEl.textContent = `✓ ${art.artwork_code} (${img.width}×${img.height}px) geladen!`;
+        const maxSide = Math.max(img.width, img.height);
+        if (maxSide < 2500) {
+          statusEl.className = 'text-[10px] text-amber-400 font-bold';
+          statusEl.textContent = `⚠ ${art.artwork_code}: Nur ${img.width}×${img.height} px (< 2500 px) — für Grossformat-Folien erst EPSON-Scan laden!`;
+        } else {
+          statusEl.className = 'text-[10px] text-neutral-400';
+          statusEl.textContent = `✓ ${art.artwork_code} (${img.width}×${img.height}px) geladen!`;
+        }
       };
       img.onerror = () => {
         statusEl.textContent = `Fehler beim Laden von ${art.artwork_code} (Bild-URL prüfen).`;
@@ -1557,6 +1564,15 @@ ${rects}
       }
     }
 
+    function isFoilEligibleArtwork(art) {
+      return Boolean(
+        art &&
+        (art.image_hd_url || art.image_color_url) &&
+        art.category !== 'relief_3d' &&
+        !/^REL[-_]/i.test(art.artwork_code || '')
+      );
+    }
+
     async function loadArtworksFromSupabase() {
       const sel = document.getElementById('supabase-art-select');
       const statusEl = document.getElementById('supabase-load-status');
@@ -1568,11 +1584,11 @@ ${rects}
         const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await client
           .from('artworks')
-          .select('artwork_code, title_de, image_color_url, image_hd_url')
+          .select('artwork_code, title_de, category, image_color_url, image_hd_url')
           .order('created_date', { ascending: false });
 
         if (error) throw error;
-        supabaseArtworks = (data || []).filter(a => a.image_hd_url || a.image_color_url);
+        supabaseArtworks = (data || []).filter(isFoilEligibleArtwork);
 
         if (supabaseArtworks.length === 0) {
           sel.innerHTML = '<option value="">Keine Werke mit Farbfoto gefunden</option>';
@@ -1584,19 +1600,23 @@ ${rects}
         } catch (_e) {}
 
         renderSupabaseArtworkPicker();
+        statusEl.className = 'text-[10px] text-neutral-400';
         statusEl.textContent = `✓ ${supabaseArtworks.length} Werke bereit (Klick auf Vorschau lädt direkt).`;
       } catch (err) {
         try {
           const cachedRaw = localStorage.getItem('amz_folien_artworks_v1');
           const cached = cachedRaw ? JSON.parse(cachedRaw) : [];
-          if (Array.isArray(cached) && cached.length > 0) {
-            supabaseArtworks = cached;
+          const eligibleCached = Array.isArray(cached) ? cached.filter(isFoilEligibleArtwork) : [];
+          if (eligibleCached.length > 0) {
+            supabaseArtworks = eligibleCached;
             renderSupabaseArtworkPicker();
+            statusEl.className = 'text-[10px] text-neutral-400';
             statusEl.textContent = `OFFLINE // ${supabaseArtworks.length} Werke aus Lokal-Cache geladen.`;
             return;
           }
         } catch (_e) {}
         sel.innerHTML = '<option value="">Supabase nicht erreichbar</option>';
+        statusEl.className = 'text-[10px] text-neutral-400';
         statusEl.textContent = `Hinweis: ${err.message}`;
       }
     }
