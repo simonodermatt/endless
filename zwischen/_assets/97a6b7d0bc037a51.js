@@ -1,0 +1,11 @@
+(globalThis["webpackChunk_canva_web"] = globalThis["webpackChunk_canva_web"] || []).push([[27918],{
+
+/***/ 318009:
+function(_,__,__webpack_require__){__webpack_require__.n_x=__webpack_require__.n;const __web_req__=__webpack_require__;__web_req__(765703);__web_req__(144328);globalThis._5f74ec40302898c5a55451c9fbd04240=globalThis._5f74ec40302898c5a55451c9fbd04240||{};(function(__c){__c.sfd={$j:__c.Vy()(({Rz:{expr:a}})=>({...__c.yT,metadata:{type:"demo-11",name:__c.kc("vAIjvQ",[11])},eS:["responsive"],C:{type:0,Zv:({C:b})=>{var c=a.classes.H1,d=a.classes.S$,e=a.classes.rW,f=__c.Yoc.create({...__c.Gxc,box:{top:50,left:50,width:50,height:50},Bt:[4],Ud:2,text:{...__c.ro,stream:__c.jj.jb().cb("\n").build()},Zc:void 0});Object.defineProperty(f,"text",{get:()=>b.iKb});var g=d.create({},{L:{Na:a.list([()=>e.create({d:"M75 50 L100 100 L50 100 Z"},{L:{fill:c.create({},{attributes:{color:"#f5a623",
+ua:.2}})}})]),ac:a.list([f])},attributes:{top:50,left:50,width:50,height:50,viewBox:{top:50,left:50,width:50,height:50},Nf:{...__c.UR,MR:!0}}});d={text:{...__c.ro,stream:__c.jj.jb().attrs({color:"#ff5555","font-size":12}).cb("hi cell\n").build()},Zc:void 0};d={...__c.nxc,content:d};var h=__c.Mpc.create({...__c.lxc,id:"LBBBBBBBBBBBBBBH",layout:{...__c.qlb,columns:[{id:"A",width:50},{id:"B",width:50}],rows:[{height:1,minHeight:1,wk:new Map([["A","A1"],["B","B1"]])}],cellPadding:2,borderStyle:{color:"#4df04a",
+weight:.5,zb:[]}},cells:new Map([["A1",d],["B1",d]]),top:15,left:10,width:80,height:18,K:280,U:63,locked:!0,Nf:{...__c.UR,MR:!0}});Object.defineProperty(h.cells.get("A1").content,"text",{get:()=>b.alb});Object.defineProperty(h.cells.get("B1").content,"text",{get:()=>b.clb});d={...__c.Fxc,text:{...__c.ro,stream:__c.jj.jb().attrs({color:"#281caf","font-size":3}).cb("ok ?\n").build()},width:16,height:14,position:.5};var k=__c.gR.create({...__c.Exc,start:{...__c.VR,position:{top:60,left:10}},end:{...__c.VR,
+marker:3,position:{top:60,left:50}},id:"LBBBBBBBBBBBBBJ",top:58,left:10,width:40,height:4,weight:2,color:"#00c4cc",ac:[d]});Object.defineProperty(k.ac.first(()=>!0),"text",{get:()=>b.qyb});return{Pa:a.list(()=>[g,h,k])}}}}))};
+}).call(globalThis,globalThis._5f74ec40302898c5a55451c9fbd04240);}
+
+}])
+//# sourceMappingURL=sourcemaps/97a6b7d0bc037a51.js.map

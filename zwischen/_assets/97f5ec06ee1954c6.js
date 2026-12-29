@@ -1,0 +1,12 @@
+(globalThis["webpackChunk_canva_web"] = globalThis["webpackChunk_canva_web"] || []).push([[8084],{
+
+/***/ 827393:
+function(_,__,__webpack_require__){__webpack_require__.n_x=__webpack_require__.n;const __web_req__=__webpack_require__;__web_req__(765703);__web_req__(144328);globalThis._5f74ec40302898c5a55451c9fbd04240=globalThis._5f74ec40302898c5a55451c9fbd04240||{};(function(__c){var N$d=__webpack_require__(296713),S5=N$d.jsx,O$d=N$d.jsxs;var P$d=__webpack_require__(604346).PA;var Q$d=__webpack_require__(261896).sH;var R$d,S$d;R$d=new __c.Dp(255,255,255);S$d=class{static G(a){__c.L(a,{fbb:Q$d.ref})}constructor(){this.fbb=(S$d.G(this),"none")}};
+__c.yfd={vJc:{NONE:"none",LOADING:"loading",ERROR:"error"},xya:{uHc:"label",MGc:"goal",iJc:"status-text"},$j:__c.Vy()(()=>({...__c.yT,metadata:{type:"demo-17",name:__c.kc("vAIjvQ",[17])},eS:["responsive"],tE:()=>new S$d,C:__c.Uy(P$d(function({data:{C:a,local:b},nd:c}){if(b.fbb==="error")return S5(c.Hv,{Bb:__c.J("oPUHEg")});if(b.fbb==="loading")return S5(c.Ija,{Bb:__c.J("rOCRTA")});b=`${a.F7a}%`;var d=__c.rB(__c.Sp(__c.Mp(a.gfa),.1),R$d).ft(),e=__c.Xp(__c.Sp(__c.Mp(a.gfa),.2)),f=__c.qo.create({...__c.ro,
+stream:__c.ij(__c.jj.jb().attrs(a.NLb).cb(`${a.F7a}% complete`)).build()});return S5("div",{style:{position:"relative",width:"100%",height:"100%",boxSizing:"border-box",padding:24,borderRadius:20,background:d,border:`2px solid ${a.gfa}`,overflow:"hidden"},children:O$d("div",{style:{position:"relative",height:"100%",display:"flex",flexDirection:"column",justifyContent:"space-between",gap:18},children:[S5("div",{style:{alignSelf:"flex-start",padding:"4px 10px",borderRadius:999,background:e},children:S5(c.IQ,
+{text:a.label,selection:{mode:"react",Kw:"label"}})}),S5("div",{children:S5(c.IQ,{text:a.etb,selection:{mode:"react",Kw:"goal"}})}),O$d("div",{style:{display:"grid",gap:12},children:[S5("div",{style:{height:16,borderRadius:999,background:e,border:`2px solid ${a.gfa}`,boxSizing:"border-box",overflow:"hidden"},children:S5("div",{style:{width:b,height:"100%",borderRadius:999,background:a.gfa}})}),S5(c.qz,{Kw:"status-text",style:{width:"fit-content"},children:S5("div",{style:{display:"inline-block",width:"fit-content"},
+children:S5(c.oh,{text:f})})})]})]})})}))}))};
+}).call(globalThis,globalThis._5f74ec40302898c5a55451c9fbd04240);}
+
+}])
+//# sourceMappingURL=sourcemaps/97f5ec06ee1954c6.js.map

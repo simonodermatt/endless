@@ -1,0 +1,2 @@
+"use strict";(globalThis.webpackChunk_canva_web=globalThis.webpackChunk_canva_web||[]).push([[69008],{909924:(a,c,e)=>{e.r(c),e.d(c,{default:()=>s});const s=e.p+"wasm/ca289c4af9f0eae0098adc1f214cd24f.wasm"}}]);
+//# sourceMappingURL=sourcemaps/82f90ab2d236ba4c.vendor.js.map

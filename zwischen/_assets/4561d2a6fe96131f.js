@@ -1,0 +1,11 @@
+(globalThis["webpackChunk_canva_web"] = globalThis["webpackChunk_canva_web"] || []).push([[79745],{
+
+/***/ 134752:
+function(_,__,__webpack_require__){__webpack_require__.n_x=__webpack_require__.n;const __web_req__=__webpack_require__;__web_req__(765703);__web_req__(144328);__web_req__(514212);globalThis._5f74ec40302898c5a55451c9fbd04240=globalThis._5f74ec40302898c5a55451c9fbd04240||{};(function(__c){var tae=__webpack_require__(296713),d6=tae.jsx,e6=tae.jsxs;var uae=__webpack_require__(604346).PA;var vae=__webpack_require__(261896),wae=vae.sH,xae=vae.XI;var yae;yae=class{static G(a){__c.L(a,{h2a:wae.ref})}constructor(a){yae.G(this);this.h2a=a}};
+__c.qfd={xya:{TEXT:"text"},$j:__c.Vy()(()=>({...__c.yT,metadata:{type:"demo-9",name:__c.kc("vAIjvQ",[9])},tE:()=>new yae(!1),C:__c.Uy(uae(function({data:{C:a,local:b},nd:c}){var d=b.h2a;return d6("div",{className:"uYWfzg",onClick:xae(()=>{b.h2a=!d}),children:d6("div",{className:`S_dK9w ${d?"jOUjEg":""}`,children:e6("div",{className:"_0CDycQ",children:[e6("div",{className:"qY2Chg",children:[d6("div",{className:"brO_NQ",style:{borderRadius:`${a.M}px`},children:d6(c.Ig,{fill:a.Srb})}),e6("div",{className:"hxs9tg",
+children:[d6(c.qz,{Kw:"text",children:d6(c.oh,{text:__c.qo.create({...__c.ro,stream:__c.ij(__c.jj.jb().attrs({...__c.r0(a.Vw),color:"#000000"}).cb(a.Trb)).build()})})}),d6("div",{children:d6(c.oh,{text:__c.qo.create({...__c.ro,stream:__c.ij(__c.jj.jb().attrs({...__c.r0(a.Vw),color:"#000000","font-weight":"normal","font-style":"normal",decoration:"none",strikethrough:"none","list-marker":"none","font-size":(a.Vw.size??16)/2}).cb("(Tap to reveal)")).build()})})})]})]}),e6("div",{className:"_0lBZVg",
+children:[d6("div",{className:"brO_NQ",style:{borderRadius:`${a.M}px`},children:d6(c.Ig,{fill:a.Ijb})}),d6("div",{className:"hxs9tg",children:d6(c.qz,{Kw:"text",children:d6(c.oh,{text:__c.qo.create({...__c.ro,stream:__c.ij(__c.jj.jb().attrs({...__c.r0(a.Vw),color:"#000000"}).cb(a.Jjb)).build()})})})})]})]})})})}))}))};
+}).call(globalThis,globalThis._5f74ec40302898c5a55451c9fbd04240);}
+
+}])
+//# sourceMappingURL=sourcemaps/4561d2a6fe96131f.js.map

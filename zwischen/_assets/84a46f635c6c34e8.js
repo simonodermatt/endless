@@ -1,0 +1,12 @@
+(globalThis["webpackChunk_canva_web"] = globalThis["webpackChunk_canva_web"] || []).push([[44057],{
+
+/***/ 189536:
+function(_,__,__webpack_require__){__webpack_require__.n_x=__webpack_require__.n;const __web_req__=__webpack_require__;__web_req__(765703);__web_req__(166656);__web_req__(23289);__web_req__(144328);__web_req__(514212);globalThis._5f74ec40302898c5a55451c9fbd04240=globalThis._5f74ec40302898c5a55451c9fbd04240||{};(function(__c){var w$d=function(){return{ref:void 0,set:a=>{__c.u(a==null)}}},x$d=__webpack_require__(296713),y$d=x$d.Fragment,P5=x$d.jsx,z$d=x$d.jsxs;var A$d=__webpack_require__(604346).PA;var B$d;B$d=(a,b={})=>__c.q0(a,{color:"#ffffff",...b});
+__c.tfd={$j:__c.Vy()(({Rz:{expr:a}})=>({...__c.yT,metadata:{type:"demo-12",name:__c.kc("vAIjvQ",[12])},eS:["responsive"],tE:__c.s$d,C:__c.Uy(A$d(function({data:{C:b,local:c},ha:{page:d,Da:e},nd:f}){var g=a.classes.H1,h=a.classes.wya,k=[`Document ID: ${d.container.id}`,`Language: ${d.container.language??"not set"}`,`Interactivity: ${e>10?"PERSISTENT":"NONE"}`,`Selected: ${c.selected}`,""].join("\n");d=()=>b.width/2+5;var l=a.computed(()=>b.Ma.length),m=a.lP(b,{Ma:void 0}),n=a.lP(b,{M:void 0}).map(r=>
+[r],([r])=>r),p=[],q=h.create({},{L:{fill:g.create({},{L:{Ga:w$d()}})},attributes:{weight:a.lP(b,{Dd:void 0}),color:a.lP(b,{borderColor:void 0}).lFa(),zb:a.lP(b,{Ao:void 0}).map(r=>r??p,r=>r.length?r:void 0),tc:!0}});return z$d(y$d,{children:[Array(l()).fill(null).map((r,t)=>P5(f.oz,{args:{},L:{stroke:a.box(q),fill:g.create({},{L:{Ga:w$d()},attributes:{color:m.project(__c.n$d(t)).lFa()}})},attributes:{locked:!1,top:0,left:()=>Math.max(t*b.width/l()-.5,0),width:()=>b.width/l()+.5,height:()=>b.height,
+M:n}},t)),P5(f.Iv,{args:{},L:{text:()=>B$d(k,{color:b.gf,...__c.r0(b.Vw)})},attributes:{top:5,left:5,width:40,height:40}}),P5(f.Iv,{args:{},L:{text:()=>b.label},attributes:{top:()=>b.height-40-5,left:d,width:40,height:40}}),P5(f.Iv,{args:{},L:{text:()=>c.itb},attributes:{top:5,left:d,width:40,height:40},Dha:!1}),P5(f.qz,{Kw:"footest",style:{position:"absolute",top:b.height-40-5,left:5,width:40,height:40,color:b.gf},children:P5(f.oh,{text:B$d("This text is rendered as a normal React component.",{color:b.gf,
+...__c.r0(b.Vw)})})})]})}))}))};
+}).call(globalThis,globalThis._5f74ec40302898c5a55451c9fbd04240);}
+
+}])
+//# sourceMappingURL=sourcemaps/84a46f635c6c34e8.js.map

@@ -1,0 +1,10 @@
+(globalThis["webpackChunk_canva_web"] = globalThis["webpackChunk_canva_web"] || []).push([[64414],{
+
+/***/ 537367:
+function(_,__,__webpack_require__){__webpack_require__.n_x=__webpack_require__.n;const __web_req__=__webpack_require__;__web_req__(765703);globalThis._5f74ec40302898c5a55451c9fbd04240=globalThis._5f74ec40302898c5a55451c9fbd04240||{};(function(__c){var k2d=__webpack_require__(296713),H4=k2d.jsx,l2d=k2d.jsxs;var m2d=__webpack_require__(604346).PA;var n2d=__webpack_require__(978109),o2d=n2d.useCallback,p2d=n2d.useMemo,q2d=n2d.useState;var r2d=class{get T5(){return!this.Nn.active}get KK(){return __c.Id()||this.isPlaying||this.Lj}get X5(){return!this.KK}get isPlaying(){return this.Nq.isPlaying(this.fill)}get kd(){return this.Nq.kd(this.fill)}get Lj(){return this.Nq.Lj(this.fill)}get Jj(){return this.Nq.Jj(this.fill)}get duration(){return this.Nq.getDuration(this.fill)}get jp(){return this.Nq.getState(this.fill).jp}get currentTime(){return this.Nq.getCurrentTime(this.fill)}get hf(){return __c.tz(this.Nq,this.fill)}get volume(){return this.Nq.getVolume(this.fill)}get muted(){return this.volume===
+0}constructor(a,b,c){this.Nq=a;this.fill=b;this.Nn=c;this.contentType=1;this.ya=this.zIndex=void 0;this.xea=this.sO=this.xT=this.SE=this.zGa=this.YFa=this.LK=this.vea=!0;this.kT=this.TMa=!1}};__c.kfb=m2d(function(a){var {b0a:b,Keb:c,cTb:d,...e}=a,f=b(),g=e.item;__c.v(g.type==="design");var [h,k]=q2d(0),l=p2d(()=>new __c.xCb,[]),m=__c.y(__c.xTa(c,__c.y(g.N.first()))),n=o2d(t=>{t!=null&&l.Lua(t)},[l]),p=l.active?{width:h,left:0}:a.ee,q=p2d(()=>new r2d(f,m,l),[m,l,f]),r=p2d(()=>new __c.iC(f,m),[m,f]);return a.ia.Sg?.wLa!=null?H4(d,{...e}):H4(__c.gI,{onResize:t=>k(t.entry?.width??0),children:({Se:t})=>l2d("div",{ref:__c.he(n,t),className:"jkKFFw",children:[H4(d,{...e,ee:p}),H4(__c.hC,{store:q,
+controller:r,nva:!0,Nn:l})]})})});
+}).call(globalThis,globalThis._5f74ec40302898c5a55451c9fbd04240);}
+
+}])
+//# sourceMappingURL=sourcemaps/26565ff7e85f87d1.js.map
