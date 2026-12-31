@@ -3208,7 +3208,7 @@
                 <th class="bg-black/[0.04]">RAHMUNG</th>
                 <td class="font-bold">${esc(framingText)}</td>
               </tr>
-              ${art.aperture || art.coordinates ? `
+              ${(art.category === 'pinhole' || art.category === 'solargraphy') && (art.aperture || art.coordinates) ? `
               <tr>
                 <th class="bg-black/[0.04]">OPTIK & KOORDINATEN</th>
                 <td>${esc(art.aperture || '')} ${art.coordinates ? `• ${esc(art.coordinates)}` : ''}</td>
